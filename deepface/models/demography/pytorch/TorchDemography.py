@@ -52,7 +52,10 @@ class TorchDemography(Demography):
         tensor = tensor.permute(0, 3, 1, 2).to(self.device)
 
         with torch.no_grad():
-            predictions = self.model(tensor).cpu().numpy()
+            output = self.model(tensor)
+            if output.dtype == torch.bfloat16:
+                output = output.float()
+            predictions = output.cpu().numpy()
 
         if img_batch.shape[0] == 1:  # Single image
             return cast(NDArray[Any], predictions[0, :])
