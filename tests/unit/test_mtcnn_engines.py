@@ -118,6 +118,112 @@ def test_no_candidates_and_tiny_images_return_no_faces():
     assert client.pnet.calls == 0
 
 
+def test_candidate_batches_filter_empty_crops_before_splitting(monkeypatch):
+    monkeypatch.setattr(onnx_mtcnn, "BATCH_SIZE", 2)
+    img = np.arange(27, dtype=np.float32).reshape(3, 3, 3)
+    boxes = np.array(
+        [
+            [1, 1, 2, 2, 0.1],
+            [20, 20, 21, 21, 0.2],
+            [2, 1, 3, 2, 0.3],
+            [2, 2, 1, 1, 0.4],
+            [1, 2, 2, 3, 0.5],
+        ],
+        dtype=np.float32,
+    )
+    original = boxes.copy()
+    batches = list(onnx_mtcnn.crop_candidates(img, boxes, 2))
+
+    assert [len(batch_boxes) for batch_boxes, _ in batches] == [2, 1]
+    np.testing.assert_array_equal(np.concatenate([b[0] for b in batches]), boxes[[0, 2, 4]])
+    np.testing.assert_array_equal(
+        np.concatenate([b[1] for b in batches]),
+        np.stack([img[:2, :2], img[:2, 1:3], img[1:3, :2]]),
+    )
+    np.testing.assert_array_equal(boxes, original)
+    assert not list(onnx_mtcnn.crop_candidates(img, boxes[[1, 3]], 2))
+    assert not list(onnx_mtcnn.crop_candidates(img, boxes[:0], 2))
+
+
+@pytest.mark.parametrize("output_count", [2, 3])
+def test_candidate_batch_outputs_keep_candidate_order(monkeypatch, output_count):
+    monkeypatch.setattr(onnx_mtcnn, "BATCH_SIZE", 2)
+    img = np.arange(27, dtype=np.float32).reshape(3, 3, 3)
+    boxes = np.array(
+        [[1, 1, 2, 2, 0.1], [9, 9, 10, 10, 0.2], [2, 1, 3, 2, 0.3], [1, 2, 2, 3, 0.4]],
+        dtype=np.float32,
+    )
+    expected_crops = (np.stack([img[:2, :2], img[:2, 1:3], img[1:3, :2]]) - 127.5) / 128
+
+    class Session:  # pylint: disable=too-few-public-methods
+        def __init__(self):
+            self.inputs = []
+
+        def run(self, _outputs, inputs):
+            data = inputs["input"]
+            self.inputs.append(data.copy())
+            return [data[:, :, :, i].copy() for i in range(output_count)]
+
+    session = Session()
+    valid_boxes, outputs = onnx_mtcnn.run_in_batches(session, img, boxes, 2)
+    np.testing.assert_array_equal(valid_boxes, boxes[[0, 2, 3]])
+    assert [len(batch) for batch in session.inputs] == [2, 1]
+    np.testing.assert_array_equal(np.concatenate(session.inputs), expected_crops)
+    assert len(outputs) == output_count
+    for index, output in enumerate(outputs):
+        np.testing.assert_array_equal(output, expected_crops[:, :, :, index])
+
+    # No network call is needed if all candidates are clipped away.
+    session = Session()
+    valid_boxes, outputs = onnx_mtcnn.run_in_batches(session, img, boxes[[1]], 2)
+    assert valid_boxes.shape == (0, 5)
+    assert not outputs
+    assert not session.inputs
+
+
+class _CandidatePNet:  # pylint: disable=too-few-public-methods
+    calls = 0
+
+    def run(self, _outputs, inputs):
+        self.calls += 1
+        n, h, w, _ = inputs["input"].shape
+        out_h, out_w = (h - 2) // 2 - 4, (w - 2) // 2 - 4
+        probs = np.zeros((n, 2, out_h, out_w), dtype=np.float32)
+        if self.calls == 1:
+            # Non-overlapping proposals at the first pyramid level exceed one batch.
+            probs[:, 1, ::6, ::6] = 0.9
+        return [np.zeros((n, 4, out_h, out_w), dtype=np.float32), probs]
+
+
+class _RejectingRNet:  # pylint: disable=too-few-public-methods
+    def __init__(self):
+        self.batch_sizes = []
+
+    def run(self, _outputs, inputs):
+        n = len(inputs["input"])
+        self.batch_sizes.append(n)
+        return [np.zeros((n, 4), dtype=np.float32), np.zeros((n, 2), dtype=np.float32)]
+
+
+def test_detect_faces_bounds_crop_normalization_to_network_batch(monkeypatch):
+    client = onnx_mtcnn.MtCnnClient.__new__(onnx_mtcnn.MtCnnClient)
+    client.pnet = _CandidatePNet()
+    client.rnet = _RejectingRNet()
+    normalize = onnx_mtcnn.normalize
+    normalized_batches = []
+
+    def record_normalization(img):
+        if img.ndim == 4:
+            normalized_batches.append(len(img))
+            assert len(img) <= onnx_mtcnn.BATCH_SIZE
+        return normalize(img)
+
+    monkeypatch.setattr(onnx_mtcnn, "normalize", record_normalization)
+    assert not client.detect_faces(np.zeros((650, 675, 3), dtype=np.uint8))
+    assert sum(normalized_batches) > onnx_mtcnn.BATCH_SIZE
+    assert normalized_batches == client.rnet.batch_sizes
+
+
 @pytest.mark.parametrize(
     "img_path",
     [
