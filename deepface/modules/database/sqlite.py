@@ -244,7 +244,7 @@ class SqliteClient(Database):
             values.append(
                 (
                     e["img_name"],
-                    self.sqlite3.Binary(face_buffer),
+                    self.sqlite3.Binary(face_buffer.data),
                     face_shape,
                     e["model_name"],
                     e["detector_backend"],
