@@ -67,12 +67,15 @@ class TorchFacialRecognition(FacialRecognition):
         return cast(List[List[float]], embeddings.tolist())
 
 
-def load_model_weights(model: TorchModel, weight_file: str) -> TorchModel:
+def load_model_weights(model: TorchModel, weight_file: str, assign: bool = False) -> TorchModel:
     """
     Load pre-trained weights for a given pytorch model
     Args:
         model (TorchModel): pre-built model
         weight_file (str): exact path of pre-trained weights
+        assign (bool): assign checkpoint tensors to a freshly built model, including
+            one on the meta device, while preserving its dtypes. Only enable before
+            creating an optimizer.
     Returns:
         model (TorchModel): pre-built model with updated weights
     """
@@ -87,6 +90,19 @@ def load_model_weights(model: TorchModel, weight_file: str) -> TorchModel:
             "and copying it to the target folder."
         ) from err
 
-    model.load_state_dict(state_dict)
+    if assign:
+        # Older BatchNorm checkpoints omit this counter. Its native loader reuses
+        # the initialized default, which must have storage even for a meta model.
+        for module in model.modules():
+            if isinstance(module, (nn.BatchNorm1d, nn.BatchNorm2d, nn.BatchNorm3d)):
+                counter = module.num_batches_tracked
+                if counter is not None and counter.is_meta:
+                    module.num_batches_tracked = torch.zeros((), dtype=counter.dtype, device="cpu")
+        # Match the dtype conversion of ordinary load_state_dict without allocating
+        # another complete model. Keep checkpoint metadata used by module loaders.
+        for name, expected in model.state_dict().items():
+            if name in state_dict and isinstance(state_dict[name], torch.Tensor):
+                state_dict[name] = state_dict[name].to(dtype=expected.dtype)
+    model.load_state_dict(state_dict, assign=assign)
     model.eval()
     return model

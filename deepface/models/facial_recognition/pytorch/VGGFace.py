@@ -191,13 +191,15 @@ def load_model(  # pylint: disable=dangerous-default-value
     Returns:
         model (VggFaceDescriptor): returning 4096 dimensional vectors
     """
-    model = base_model()
+    # Checkpoint tensors provide the storage; avoid initializing a second full copy.
+    with torch.device("meta"):
+        model = base_model()
 
     weight_file = weight_utils.download_weights_if_necessary(
         file_name="vgg_face_weights.pth", source_url=url
     )
 
-    model = load_model_weights(model=model, weight_file=weight_file)
+    model = load_model_weights(model=model, weight_file=weight_file, assign=True)
 
     descriptor = VggFaceDescriptor(model)
     descriptor.eval()
