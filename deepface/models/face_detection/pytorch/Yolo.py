@@ -138,9 +138,11 @@ class YoloDetectorClient(Detector):
             if result.keypoints is not None:
                 eye_confidence = result.keypoints.conf
                 if eye_confidence is None or eye_confidence[0][0] >= 0.5:
-                    right_eye = tuple(int(i) for i in result.keypoints.xy[0][0].tolist())
+                    eye_xy = result.keypoints.xy[0][0].tolist()
+                    right_eye = (int(eye_xy[0]), int(eye_xy[1]))
                 if eye_confidence is None or eye_confidence[0][1] >= 0.5:
-                    left_eye = tuple(int(i) for i in result.keypoints.xy[0][1].tolist())
+                    eye_xy = result.keypoints.xy[0][1].tolist()
+                    left_eye = (int(eye_xy[0]), int(eye_xy[1]))
 
             x, y, w, h = int(x - w / 2), int(y - h / 2), int(w), int(h)
             facial_area = FacialAreaRegion(
