@@ -22,6 +22,10 @@ WEIGHTS_URL = [
     "https://huggingface.co/serengil/deepface/resolve/main/VGGFace2_DeepFace_weights_val-0.9034.pth",
 ]
 
+# The first local layer expands one float32 image to about 15 MiB of patches.
+# Bound each unfold allocation when finding embeddings for a batch of faces.
+MAX_LOCAL_PATCH_BYTES = 32 * 1024 * 1024
+
 
 class DeepFaceClient(TorchFacialRecognition):
     """
@@ -82,12 +86,33 @@ class LocallyConnected2d(nn.Module):  # type: ignore[misc]
         nn.init.kaiming_uniform_(self.weight, a=5**0.5)
 
     def forward(self, x: Tensor) -> Tensor:
+        # Keep an exported/traced graph batch-dynamic. Runtime eager inference
+        # can split the batch without changing the checkpoint or layer layout.
+        if (
+            torch.jit.is_tracing()  # type: ignore[attr-defined, no-untyped-call]
+            or torch.onnx.is_in_onnx_export()
+        ):
+            return self._forward_batch(x)
+        patch_bytes = (
+            x.shape[1]
+            * self.kernel_size
+            * self.kernel_size
+            * self.output_size
+            * self.output_size
+            * x.element_size()
+        )
+        batch_size = max(1, MAX_LOCAL_PATCH_BYTES // max(1, patch_bytes))
+        if x.shape[0] <= batch_size:
+            return self._forward_batch(x)
+        return torch.cat([self._forward_batch(part) for part in torch.split(x, batch_size)], dim=0)
+
+    def _forward_batch(self, x: Tensor) -> Tensor:
         # (n, patch_size, locations)
         patches = F.unfold(x, kernel_size=self.kernel_size, stride=self.stride)
         # (n, out_channels, locations)
         out = torch.einsum("npl,lfp->nfl", patches, self.weight)
         out = out.reshape(x.shape[0], -1, self.output_size, self.output_size)
-        return cast(Tensor, out + self.bias)
+        return out + self.bias
 
 
 # pylint: disable=too-many-instance-attributes
