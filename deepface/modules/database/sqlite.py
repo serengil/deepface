@@ -229,7 +229,9 @@ class SqliteClient(Database):
         for e in embeddings:
             face = e["face"]
             face_shape = json.dumps(list(face.shape))
-            face_bytes = face.astype(np.float32).tobytes()
+            # SQLite binds contiguous buffers directly. Standard float32 faces
+            # already have this layout, so do not stage a duplicate bytes gallery.
+            face_buffer = np.ascontiguousarray(face, dtype=np.float32)
             face_json = json.dumps(face.tolist())
 
             # the same bytes are stored and hashed
@@ -242,7 +244,7 @@ class SqliteClient(Database):
             values.append(
                 (
                     e["img_name"],
-                    self.sqlite3.Binary(face_bytes),
+                    self.sqlite3.Binary(face_buffer),
                     face_shape,
                     e["model_name"],
                     e["detector_backend"],
