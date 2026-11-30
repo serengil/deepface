@@ -136,14 +136,11 @@ class YoloDetectorClient(Detector):
             # yolo-facev8 is detecting eyes through keypoints,
             # while for v11 keypoints are always None
             if result.keypoints is not None:
-                # right_eye_conf = result.keypoints.conf[0][0]
-                # left_eye_conf = result.keypoints.conf[0][1]
-                right_eye = result.keypoints.xy[0][0].tolist()
-                left_eye = result.keypoints.xy[0][1].tolist()
-
-                # eyes are list of float, need to cast them tuple of int
-                left_eye = tuple(int(i) for i in left_eye)
-                right_eye = tuple(int(i) for i in right_eye)
+                eye_confidence = result.keypoints.conf
+                if eye_confidence is None or eye_confidence[0][0] >= 0.5:
+                    right_eye = tuple(int(i) for i in result.keypoints.xy[0][0].tolist())
+                if eye_confidence is None or eye_confidence[0][1] >= 0.5:
+                    left_eye = tuple(int(i) for i in result.keypoints.xy[0][1].tolist())
 
             x, y, w, h = int(x - w / 2), int(y - h / 2), int(w), int(h)
             facial_area = FacialAreaRegion(

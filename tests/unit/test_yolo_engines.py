@@ -189,8 +189,8 @@ def test_onnx_yolo_finds_same_faces_as_pytorch(monkeypatch, model_name):
             # may be truncated into the neighbouring integer
             assert np.abs(np.array([a.x, a.y, a.w, a.h]) - [e.x, e.y, e.w, e.h]).max() <= 1
             assert a.confidence == pytest.approx(float(e.confidence), abs=1e-4)
-            if e.left_eye is None:
-                assert a.left_eye is None and a.right_eye is None
-            else:
-                assert np.abs(np.array(a.left_eye) - e.left_eye).max() <= 1
-                assert np.abs(np.array(a.right_eye) - e.right_eye).max() <= 1
+            for actual_eye, expected_eye in [(a.left_eye, e.left_eye), (a.right_eye, e.right_eye)]:
+                if expected_eye is None:
+                    assert actual_eye is None
+                else:
+                    assert np.abs(np.array(actual_eye) - expected_eye).max() <= 1
