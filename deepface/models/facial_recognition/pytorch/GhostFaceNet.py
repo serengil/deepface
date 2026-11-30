@@ -107,13 +107,17 @@ class ConvBn(nn.Module):  # type: ignore[misc]
         super().__init__()
         self.kernel_size = kernel_size
         self.stride = stride
-        self.pad_same = pad_same
+        # Odd stride-one kernels have symmetric padding, which Conv2d can apply
+        # without allocating and copying a padded feature map before every layer.
+        native_padding = pad_same and stride == 1 and kernel_size % 2 == 1
+        self.pad_same = pad_same and not native_padding
 
         self.conv = nn.Conv2d(
             in_channels,
             out_channels,
             kernel_size=kernel_size,
             stride=stride,
+            padding=kernel_size // 2 if native_padding else 0,
             groups=in_channels if depthwise else 1,
             bias=False,
         )
