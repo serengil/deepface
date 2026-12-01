@@ -1676,7 +1676,8 @@ def load_facenet128d_model(  # pylint: disable=dangerous-default-value
     """
     Construct FaceNet-128d model, download weights and then load weights
     Args:
-        dimension (int): construct FaceNet-128d or FaceNet-512d models
+        url (str or list of str): URL of the pre-trained weights, or a list of URLs
+            tried in order (default is FACENET128_WEIGHTS).
     Returns:
         model (Model)
     """
