@@ -607,10 +607,6 @@ def __find_as_dicts(
         enforce_detection (boolean): If no face is detected in an image, raise an exception.
             Default is True. Set to False to avoid the exception for low-resolution images.
 
-        detector_backend (string): face detector backend. Options: 'opencv', 'retinaface',
-            'mtcnn', 'ssd', 'dlib', 'mediapipe', 'yolov8', 'yolov11n', 'yolov11s',
-            'yolov11m', 'centerface' or 'skip'.
-
         align (boolean): Perform alignment based on the eye positions.
 
         threshold (float): Specify a threshold to determine whether a pair represents the same
@@ -620,8 +616,6 @@ def __find_as_dicts(
 
         normalization (string): Normalize the input image before feeding it to the model.
             Default is base. Options: base, raw, Facenet, Facenet2018, VGGFace, VGGFace2, ArcFace
-
-        silent (boolean): Suppress or allow some log messages for a quieter analysis process.
 
         anti_spoofing (boolean): Flag to enable anti spoofing (default is False).
 

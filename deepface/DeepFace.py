@@ -220,9 +220,6 @@ def analyze(
             'mtcnn', 'ssd', 'dlib', 'mediapipe', 'yolov8', 'yolov11n',  'yolov11s', 'yolov11m',
             'centerface' or 'skip' (default is opencv).
 
-        distance_metric (string): Metric for measuring similarity. Options: 'cosine',
-            'euclidean', 'euclidean_l2', 'angular' (default is cosine).
-
         align (boolean): Perform alignment based on the eye positions (default is True).
 
         expand_percentage (int): expand detected facial area with a percentage (default is 0).
