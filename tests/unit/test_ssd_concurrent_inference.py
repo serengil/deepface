@@ -32,7 +32,8 @@ def test_concurrent_ssd_calls_keep_their_own_inputs(monkeypatch):
         def forward(self):
             # Encode the input into the face location so crossed requests
             # produce an observable wrong result through the actual decoder.
-            left = float(self.input.mean()) / 300
+            # Restore the blue channel after SSD's mean subtraction.
+            left = (float(self.input[0, 0, 0, 0]) + 104) / 300
             return np.array([[[[0, 1, 0.99, left, 0.1, left + 0.2, 0.5]]]])
 
     monkeypatch.setattr(Ssd.SsdClient, "build_model", lambda self: StatefulNet())
