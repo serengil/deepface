@@ -56,7 +56,10 @@ class TorchFacialRecognition(FacialRecognition):
             embeddings (np.ndarray): (n, output_shape) shaped representations
         """
         with torch.no_grad():
-            embeddings = self.model(self.to_tensor(img)).cpu().numpy()
+            output = self.model(self.to_tensor(img))
+            if output.dtype == torch.bfloat16:
+                output = output.float()
+            embeddings = output.cpu().numpy()
         return cast(NDArray[Any], embeddings)
 
     def forward(self, img: NDArray[Any]) -> Union[List[float], List[List[float]]]:
