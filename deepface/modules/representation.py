@@ -196,6 +196,8 @@ def represent(
 
     # Convert list of images to a numpy array for batch processing
     batch_images_np = np.concatenate(batch_images, axis=0)
+    # The batch owns the pixels now; release the per-face arrays before inference.
+    del batch_images, img
 
     # Forward pass through the model for the entire batch
     embeddings = model.forward(batch_images_np)
@@ -209,7 +211,7 @@ def represent(
     resp_objs_dict = defaultdict(list)
     for idy, batch_index in enumerate(batch_indexes):
         resp_obj = {
-            "embedding": embeddings if len(batch_images) == 1 else embeddings[idy],
+            "embedding": embeddings if len(batch_images_np) == 1 else embeddings[idy],
             "facial_area": batch_regions[idy],
             "face_confidence": batch_confidences[idy],
         }
