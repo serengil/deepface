@@ -43,16 +43,14 @@ class SFaceClient(OnnxFacialRecognition):
         if img.ndim != 4 or img.shape[0] < 1:
             raise ValueError(f"Input image must be (n, 112, 112, 3) shaped but it is {img.shape}")
 
-        # BGR to RGB, channels last to channels first
-        input_blob = (img * 255).astype(np.uint8)[..., ::-1].transpose(0, 3, 1, 2)
-        input_blob = np.ascontiguousarray(input_blob, dtype=np.float32)
-
         # the graph is exported with a batch size of 1
         input_name = self.model.get_inputs()[0].name
-        embeddings = [
-            self.model.run(None, {input_name: input_blob[i : i + 1]})[0]
-            for i in range(input_blob.shape[0])
-        ]
+        embeddings = []
+        for image in img:
+            # BGR to RGB, channels last to channels first
+            input_blob = (image * 255).astype(np.uint8)[..., ::-1].transpose(2, 0, 1)
+            input_blob = np.ascontiguousarray(input_blob[np.newaxis], dtype=np.float32)
+            embeddings.append(self.model.run(None, {input_name: input_blob})[0])
         return cast(NDArray[Any], np.concatenate(embeddings, axis=0))
 
 
