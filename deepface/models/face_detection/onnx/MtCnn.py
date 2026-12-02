@@ -1,5 +1,5 @@
 # built-in dependencies
-from typing import Any, List, Tuple
+from typing import Any, Iterator, List, Tuple
 
 # 3rd party dependencies
 import numpy as np
@@ -128,11 +128,13 @@ class MtCnnClient(Detector):
         boxes = rerec(boxes)
 
         # second stage - R-Net refines the candidates
-        boxes, im_data = crop_candidates(img, boxes, 24)
+        if len(boxes) == 0:
+            return no_faces
+        boxes, outputs = run_in_batches(self.rnet, img, boxes, 24)
         if len(boxes) == 0:
             return no_faces
 
-        reg, probs = run_in_batches(self.rnet, normalize(im_data))
+        reg, probs = outputs
         score = probs[:, 1]
         ipass = score > THRESHOLDS[1]
         boxes = np.concatenate([boxes[ipass, :4], score[ipass, np.newaxis]], axis=1)
@@ -142,11 +144,13 @@ class MtCnnClient(Detector):
         boxes = rerec(bbreg(boxes[pick], reg[pick]))
 
         # third stage - O-Net finds the faces and their landmarks
-        boxes, im_data = crop_candidates(img, boxes, 48)
+        if len(boxes) == 0:
+            return no_faces
+        boxes, outputs = run_in_batches(self.onet, img, boxes, 48)
         if len(boxes) == 0:
             return no_faces
 
-        reg, landmarks, probs = run_in_batches(self.onet, normalize(im_data))
+        reg, landmarks, probs = outputs
         score = probs[:, 1]
         ipass = score > THRESHOLDS[2]
         boxes = np.concatenate([boxes[ipass, :4], score[ipass, np.newaxis]], axis=1)
@@ -371,16 +375,16 @@ def rerec(boxes: NDArray[Any]) -> NDArray[Any]:
 
 def crop_candidates(
     img: NDArray[Any], boxes: NDArray[Any], size: int
-) -> Tuple[NDArray[Any], NDArray[Any]]:
+) -> Iterator[Tuple[NDArray[Any], NDArray[Any]]]:
     """
-    Crop candidate boxes from the image and resize them to the input size of a network.
+    Crop candidate boxes in bounded batches and resize them to a network's input size.
     Boxes are clipped into the image, and the ones left empty are dropped.
     Args:
         img (np.ndarray): (h, w, 3) shaped image
         boxes (np.ndarray): (n, 5) shaped x1, y1, x2, y2 and score
         size (int): input size of the network
-    Returns:
-        boxes (np.ndarray): (m, 5) shaped boxes that are cropped
+    Yields:
+        boxes (np.ndarray): (m, 5) shaped boxes that are cropped, with m <= BATCH_SIZE
         crops (np.ndarray): (m, size, size, 3) shaped crops
     """
     h, w = img.shape[:2]
@@ -391,26 +395,35 @@ def crop_candidates(
     ey = np.minimum(coords[:, 3], h)
 
     valid = (ey > y - 1) & (ex > x - 1)
-    crops = [
-        area_resize(img[y[k] - 1 : ey[k], x[k] - 1 : ex[k]], size, size)
-        for k in np.nonzero(valid)[0]
-    ]
-    if len(crops) == 0:
-        return boxes[:0], np.zeros((0, size, size, 3), dtype=np.float32)
-    return boxes[valid], np.stack(crops)
+    # Filter before batching so empty crops do not change the network batch boundaries.
+    indices = np.nonzero(valid)[0]
+    for start in range(0, len(indices), BATCH_SIZE):
+        batch_indices = indices[start : start + BATCH_SIZE]
+        crops = np.empty((len(batch_indices), size, size, 3), dtype=np.float32)
+        for offset, k in enumerate(batch_indices):
+            crops[offset] = area_resize(img[y[k] - 1 : ey[k], x[k] - 1 : ex[k]], size, size)
+        yield boxes[batch_indices], crops
 
 
-def run_in_batches(session: Any, im_data: NDArray[Any]) -> List[NDArray[Any]]:
+def run_in_batches(
+    session: Any, img: NDArray[Any], boxes: NDArray[Any], size: int
+) -> Tuple[NDArray[Any], List[NDArray[Any]]]:
     """
-    Feed crops into R-Net or O-Net in batches
+    Crop, normalize and feed candidates into R-Net or O-Net in bounded batches
     Args:
         session (onnxruntime.InferenceSession): R-Net or O-Net
-        im_data (np.ndarray): (n, size, size, 3) shaped normalized crops
+        img (np.ndarray): (h, w, 3) shaped image
+        boxes (np.ndarray): (n, 5) shaped candidate boxes
+        size (int): input size of the network
     Returns:
+        boxes (np.ndarray): valid candidate boxes in their original order
         outputs (list): outputs of the network, each (n, ...) shaped
     """
-    outs = [
-        session.run(None, {"input": im_data[i : i + BATCH_SIZE]})
-        for i in range(0, len(im_data), BATCH_SIZE)
-    ]
-    return [np.concatenate(out, axis=0) for out in zip(*outs)]
+    valid_boxes = []
+    outs = []
+    for batch_boxes, crops in crop_candidates(img, boxes, size):
+        valid_boxes.append(batch_boxes)
+        outs.append(session.run(None, {"input": normalize(crops)}))
+    if not outs:
+        return boxes[:0], []
+    return np.concatenate(valid_boxes), [np.concatenate(out, axis=0) for out in zip(*outs)]
