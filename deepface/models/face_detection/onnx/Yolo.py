@@ -208,7 +208,7 @@ class YoloDetectorClient(Detector):
         keypoints: Optional[NDArray[Any]] = None
         if predictions.shape[1] == 5 + NUM_KEYPOINTS * 3:
             # ultralytics' scale_coords does not round the padding
-            kpts = predictions[:, 5:].reshape(-1, NUM_KEYPOINTS, 3)[:, :, :2].copy()
+            kpts = predictions[:, 5:].reshape(-1, NUM_KEYPOINTS, 3).copy()
             kpts[:, :, 0] = ((kpts[:, :, 0] - (padded_width - img_width * gain) / 2) / gain).clip(
                 0, img_width
             )
@@ -231,9 +231,11 @@ class YoloDetectorClient(Detector):
 
             # yolov8n-face is detecting eyes through keypoints, while others do not
             if keypoints is not None:
-                (rx, ry), (lx, ly) = keypoints[idx, :2].tolist()
-                right_eye = (int(rx), int(ry))
-                left_eye = (int(lx), int(ly))
+                (rx, ry, right_confidence), (lx, ly, left_confidence) = keypoints[idx, :2].tolist()
+                if right_confidence >= 0.5:
+                    right_eye = (int(rx), int(ry))
+                if left_confidence >= 0.5:
+                    left_eye = (int(lx), int(ly))
 
             x, y, w, h = int(x - w / 2), int(y - h / 2), int(w), int(h)
             facial_area = FacialAreaRegion(
