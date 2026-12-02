@@ -77,12 +77,8 @@ class YuNetClient(Detector):
             {x, y}_{re, le, nt, rcm, lcm} stands for the coordinates of right eye,
             left eye, nose tip, the right corner and left corner of the mouth respectively.
             """
-            (x, y, w, h, x_le, y_le, x_re, y_re) = list(map(int, face[:8]))
+            x, y, w, h, x_le, y_le, x_re, y_re = list(map(int, face[:8]))
 
-            # YuNet returns negative coordinates if it thinks part of the detected face
-            # is outside the frame.
-            x = max(x, 0)
-            y = max(y, 0)
             if resized:
                 x, y, w, h = int(x / r), int(y / r), int(w / r), int(h / r)
                 x_re, y_re, x_le, y_le = (
@@ -91,6 +87,12 @@ class YuNetClient(Detector):
                     int(x_le / r),
                     int(y_le / r),
                 )
+            # Clip in the original pixel grid without shifting the right/bottom edge.
+            # YuNet may place part of a detected face outside the left/top of the image.
+            w = max(0, w + min(x, 0))
+            h = max(0, h + min(y, 0))
+            x = max(x, 0)
+            y = max(y, 0)
             confidence = float(face[-1])
 
             facial_area = FacialAreaRegion(
