@@ -37,6 +37,7 @@ class TorchFacialRecognition(FacialRecognition):
             img (np.ndarray): pre-loaded image in BGR with (X, X, 3) or (n, X, X, 3) shape
         Returns:
             tensor (torch.Tensor): (n, 3, X, X) shaped tensor on the model's device
+                and in its parameter precision
         """
         if img.ndim == 3:
             img = np.expand_dims(img, axis=0)
@@ -44,8 +45,11 @@ class TorchFacialRecognition(FacialRecognition):
         if img.ndim != 4 or img.shape[0] < 1:
             raise ValueError(f"Input image must be (n, X, X, 3) shaped but it is {img.shape}")
 
-        tensor = torch.from_numpy(np.ascontiguousarray(img, dtype=np.float32))
-        return cast(torch.Tensor, tensor.permute(0, 3, 1, 2).to(self.device))
+        parameter = next(self.model.parameters(), None)
+        dtype = parameter.dtype if parameter is not None else torch.float32
+        numpy_dtype = np.float64 if dtype == torch.float64 else np.float32
+        tensor = torch.from_numpy(np.ascontiguousarray(img, dtype=numpy_dtype))
+        return cast(torch.Tensor, tensor.permute(0, 3, 1, 2).to(self.device, dtype=dtype))
 
     def predict(self, img: NDArray[Any]) -> NDArray[Any]:
         """

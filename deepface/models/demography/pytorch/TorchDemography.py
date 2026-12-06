@@ -48,8 +48,11 @@ class TorchDemography(Demography):
         assert img_batch.ndim == 4, "expected 4-dimensional tensor input"
 
         # (n, x, y, c) channels last to (n, c, x, y) channels first
-        tensor = torch.from_numpy(np.ascontiguousarray(img_batch, dtype=np.float32))
-        tensor = tensor.permute(0, 3, 1, 2).to(self.device)
+        parameter = next(self.model.parameters(), None)
+        dtype = parameter.dtype if parameter is not None else torch.float32
+        numpy_dtype = np.float64 if dtype == torch.float64 else np.float32
+        tensor = torch.from_numpy(np.ascontiguousarray(img_batch, dtype=numpy_dtype))
+        tensor = tensor.permute(0, 3, 1, 2).to(self.device, dtype=dtype)
 
         with torch.no_grad():
             predictions = self.model(tensor).cpu().numpy()
