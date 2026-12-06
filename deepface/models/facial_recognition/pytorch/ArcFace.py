@@ -32,10 +32,11 @@ class ArcFaceClient(TorchFacialRecognition):
     ArcFace model class - pytorch backend
     """
 
+    output_shape = 512
+
     def __init__(self) -> None:
         self.model_name = "ArcFace"
         self.input_shape = (112, 112)
-        self.output_shape = 512
         self.device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
         self.model = load_model().to(self.device)
 

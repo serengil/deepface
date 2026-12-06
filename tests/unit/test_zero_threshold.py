@@ -15,7 +15,7 @@ from deepface.models.FacialRecognition import FacialRecognition
 @pytest.mark.parametrize("metric", ["euclidean", verification.find_euclidean_distance])
 def test_verify_threshold(monkeypatch, threshold, distance, metric):
     monkeypatch.setattr(
-        modeling, "build_model", lambda **kw: SimpleNamespace(output_shape=2)
+        modeling, "get_model_class", lambda **kw: SimpleNamespace(output_shape=2)
     )
     options = dict(
         img1_path=[1.0, 0.0],
@@ -98,7 +98,7 @@ def test_find_threshold(tmp_path, monkeypatch, threshold, return_type, metric):
 @pytest.mark.parametrize("threshold", [23.99, 24.0, 24.01])
 def test_verify_confidence_with_looser_threshold(monkeypatch, threshold):
     monkeypatch.setattr(
-        modeling, "build_model", lambda **kw: SimpleNamespace(output_shape=2)
+        modeling, "get_model_class", lambda **kw: SimpleNamespace(output_shape=2)
     )
     result = verification.verify(
         [1.0, 0.0],

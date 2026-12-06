@@ -50,11 +50,12 @@ class VggFaceClient(FacialRecognition):
     VGG-Face model class
     """
 
+    output_shape = 4096
+
     def __init__(self) -> None:
         self.model = load_model()
         self.model_name = "VGG-Face"
         self.input_shape = (224, 224)
-        self.output_shape = 4096
 
     def forward(self, img: NDArray[Any]) -> List[float]:
         """

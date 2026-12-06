@@ -24,10 +24,11 @@ class GhostFaceNetClient(OnnxFacialRecognition):
     Pre-trained weights: https://github.com/HamadYA/GhostFaceNets/releases/tag/v1.2
     """
 
+    output_shape = 512
+
     def __init__(self) -> None:
         self.model_name = "GhostFaceNet"
         self.input_shape = (112, 112)
-        self.output_shape = 512
         self.model = load_model()
 
 

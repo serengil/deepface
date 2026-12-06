@@ -49,6 +49,8 @@ class DeepIdClient(FacialRecognition):
     DeepId model class
     """
 
+    output_shape = 160
+
     def __init__(self) -> None:
         logger.warn(
             "Please note that you built an underperforming DeepID model - even in its best "
@@ -61,7 +63,6 @@ class DeepIdClient(FacialRecognition):
         self.model = load_model()
         self.model_name = "DeepId"
         self.input_shape = (47, 55)
-        self.output_shape = 160
 
 
 def load_model(  # pylint: disable=dangerous-default-value

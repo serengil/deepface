@@ -63,10 +63,11 @@ class GhostFaceNetClient(FacialRecognition):
         Author declared that this backbone and pre-trained weights got 99.7667% accuracy on LFW
     """
 
+    output_shape = 512
+
     def __init__(self) -> None:
         self.model_name = "GhostFaceNet"
         self.input_shape = (112, 112)
-        self.output_shape = 512
         self.model = load_model()
 
 

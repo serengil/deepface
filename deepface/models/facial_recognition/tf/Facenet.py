@@ -64,11 +64,12 @@ class FaceNet128dClient(FacialRecognition):
     FaceNet-128d model class
     """
 
+    output_shape = 128
+
     def __init__(self) -> None:
         self.model = load_facenet128d_model()
         self.model_name = "FaceNet-128d"
         self.input_shape = (160, 160)
-        self.output_shape = 128
 
 
 class FaceNet512dClient(FacialRecognition):
@@ -76,11 +77,12 @@ class FaceNet512dClient(FacialRecognition):
     FaceNet-512d model class
     """
 
+    output_shape = 512
+
     def __init__(self) -> None:
         self.model = load_facenet512d_model()
         self.model_name = "FaceNet-512d"
         self.input_shape = (160, 160)
-        self.output_shape = 512
 
 
 def scaling(x: NDArray[Any], scale: float) -> NDArray[Any]:

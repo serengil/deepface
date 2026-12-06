@@ -22,6 +22,8 @@ class DeepFaceClient(OnnxFacialRecognition):
     Fb's DeepFace model class - onnx backend
     """
 
+    output_shape = 4096
+
     def __init__(self) -> None:
         logger.warn(
             "Please note that you built an underperforming DeepFace model - even in its best "
@@ -33,7 +35,6 @@ class DeepFaceClient(OnnxFacialRecognition):
         )
         self.model_name = "DeepFace"
         self.input_shape = (152, 152)
-        self.output_shape = 4096
         self.model = load_model()
 
 

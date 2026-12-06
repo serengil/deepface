@@ -21,11 +21,12 @@ class DlibClient(FacialRecognition):
     Dlib model class
     """
 
+    output_shape = 128
+
     def __init__(self) -> None:
         self.model = DlibResNet()
         self.model_name = "Dlib"
         self.input_shape = (150, 150)
-        self.output_shape = 128
 
     def forward(self, img: NDArray[Any]) -> Union[List[float], List[List[float]]]:
         """

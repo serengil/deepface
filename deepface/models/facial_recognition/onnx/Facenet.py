@@ -26,10 +26,11 @@ class FaceNet128dClient(OnnxFacialRecognition):
     FaceNet-128d model class - onnx backend
     """
 
+    output_shape = 128
+
     def __init__(self) -> None:
         self.model_name = "FaceNet-128d"
         self.input_shape = (160, 160)
-        self.output_shape = 128
         self.model = load_facenet128d_model()
 
 
@@ -38,10 +39,11 @@ class FaceNet512dClient(OnnxFacialRecognition):
     FaceNet-512d model class - onnx backend
     """
 
+    output_shape = 512
+
     def __init__(self) -> None:
         self.model_name = "FaceNet-512d"
         self.input_shape = (160, 160)
-        self.output_shape = 512
         self.model = load_facenet512d_model()
 
 

@@ -26,10 +26,11 @@ class VggFaceClient(OnnxFacialRecognition):
     VGG-Face model class - onnx backend
     """
 
+    output_shape = 4096
+
     def __init__(self) -> None:
         self.model_name = "VGG-Face"
         self.input_shape = (224, 224)
-        self.output_shape = 4096
         self.model = load_model()
 
     def forward(self, img: NDArray[Any]) -> List[float]:

@@ -39,10 +39,11 @@ class FaceNet128dClient(TorchFacialRecognition):
     FaceNet-128d model class - pytorch backend
     """
 
+    output_shape = 128
+
     def __init__(self) -> None:
         self.model_name = "FaceNet-128d"
         self.input_shape = (160, 160)
-        self.output_shape = 128
         self.device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
         self.model = load_facenet128d_model().to(self.device)
 
@@ -52,10 +53,11 @@ class FaceNet512dClient(TorchFacialRecognition):
     FaceNet-512d model class - pytorch backend
     """
 
+    output_shape = 512
+
     def __init__(self) -> None:
         self.model_name = "FaceNet-512d"
         self.input_shape = (160, 160)
-        self.output_shape = 512
         self.device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
         self.model = load_facenet512d_model().to(self.device)
 

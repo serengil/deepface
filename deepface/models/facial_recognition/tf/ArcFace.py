@@ -55,11 +55,12 @@ class ArcFaceClient(FacialRecognition):
     ArcFace model class
     """
 
+    output_shape = 512
+
     def __init__(self) -> None:
         self.model = load_model()
         self.model_name = "ArcFace"
         self.input_shape = (112, 112)
-        self.output_shape = 512
 
 
 def load_model(  # pylint: disable=dangerous-default-value

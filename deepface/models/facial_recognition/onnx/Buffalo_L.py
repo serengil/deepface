@@ -30,11 +30,12 @@ class Buffalo_L(OnnxFacialRecognition):
     InsightFace's Buffalo_L recognition model (webface_r50) - onnx backend
     """
 
+    output_shape = 512
+
     def __init__(self) -> None:
         self.model = load_model()
         self.model_name = "Buffalo_L"
         self.input_shape = (112, 112)
-        self.output_shape = 512
 
     def preprocess(self, img: NDArray[Any]) -> NDArray[Any]:
         """

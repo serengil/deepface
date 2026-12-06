@@ -29,6 +29,8 @@ class DeepIdClient(TorchFacialRecognition):
     DeepId model class - pytorch backend
     """
 
+    output_shape = 160
+
     def __init__(self) -> None:
         logger.warn(
             "Please note that you built an underperforming DeepID model - even in its best "
@@ -40,7 +42,6 @@ class DeepIdClient(TorchFacialRecognition):
         )
         self.model_name = "DeepId"
         self.input_shape = (47, 55)
-        self.output_shape = 160
         self.device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
         self.model = load_model().to(self.device)
 

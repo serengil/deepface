@@ -35,6 +35,8 @@ class OpenFaceClient(TorchFacialRecognition):
     OpenFace model class - pytorch backend
     """
 
+    output_shape = 128
+
     def __init__(self) -> None:
         logger.warn(
             "Please note that you built an underperforming OpenFace model - even in its best "
@@ -46,7 +48,6 @@ class OpenFaceClient(TorchFacialRecognition):
         )
         self.model_name = "OpenFace"
         self.input_shape = (96, 96)
-        self.output_shape = 128
         self.device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
         self.model = load_model().to(self.device)
 

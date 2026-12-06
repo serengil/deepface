@@ -1,6 +1,6 @@
 # built-in dependencies
 import time
-from typing import Any, Dict, Optional, Union, List, Tuple, IO, cast, Callable
+from typing import Any, Dict, Optional, Union, List, Tuple, IO, cast, Callable, Type
 import math
 
 # 3rd party dependencies
@@ -121,10 +121,10 @@ def verify(
 
     tic = time.time()
 
-    model: FacialRecognition = modeling.build_model(
+    model_class: Type[FacialRecognition] = modeling.get_model_class(
         task="facial_recognition", model_name=model_name
     )
-    dims = model.output_shape
+    dims = model_class.output_shape
 
     no_facial_area = {
         "x": None,

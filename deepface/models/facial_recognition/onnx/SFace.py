@@ -21,11 +21,12 @@ class SFaceClient(OnnxFacialRecognition):
     SFace model class - onnx backend
     """
 
+    output_shape = 128
+
     def __init__(self) -> None:
         self.model = load_model()
         self.model_name = "SFace"
         self.input_shape = (112, 112)
-        self.output_shape = 128
 
     def predict(self, img: NDArray[Any]) -> NDArray[Any]:
         """

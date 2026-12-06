@@ -22,6 +22,8 @@ class DeepIdClient(OnnxFacialRecognition):
     DeepId model class - onnx backend
     """
 
+    output_shape = 160
+
     def __init__(self) -> None:
         logger.warn(
             "Please note that you built an underperforming DeepID model - even in its best "
@@ -33,7 +35,6 @@ class DeepIdClient(OnnxFacialRecognition):
         )
         self.model_name = "DeepId"
         self.input_shape = (47, 55)
-        self.output_shape = 160
         self.model = load_model()
 
 

@@ -31,6 +31,8 @@ class DeepFaceClient(TorchFacialRecognition):
     locally connected layers are implemented here.
     """
 
+    output_shape = 4096
+
     def __init__(self) -> None:
         logger.warn(
             "Please note that you built an underperforming DeepFace model - even in its best "
@@ -42,7 +44,6 @@ class DeepFaceClient(TorchFacialRecognition):
         )
         self.model_name = "DeepFace"
         self.input_shape = (152, 152)
-        self.output_shape = 4096
         self.device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
         self.model = load_model().to(self.device)
 
