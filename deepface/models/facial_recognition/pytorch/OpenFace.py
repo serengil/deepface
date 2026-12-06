@@ -82,15 +82,23 @@ def lrn(x: Tensor) -> Tensor:
     tf sums squares over 2 * depth_radius + 1 channels whereas pytorch averages them,
     so alpha is scaled by the window size.
     """
+    dtype = x.dtype
+    if dtype in (torch.float16, torch.bfloat16):
+        # Accumulate squares in float32; CPU avg_pool3d also requires it.
+        x = x.float()
     size = 2 * 5 + 1
-    return F.local_response_norm(x, size=size, alpha=1e-4 * size, beta=0.75, k=1.0)
+    return F.local_response_norm(x, size=size, alpha=1e-4 * size, beta=0.75, k=1.0).to(dtype)
 
 
 def l2_pool(x: Tensor) -> Tensor:
     """
     L2 pooling of 3x3 windows with stride 3 - sqrt of the sum of squares in a window
     """
-    return torch.sqrt(F.avg_pool2d(x * x, kernel_size=3, stride=3).mul(9))
+    dtype = x.dtype
+    if dtype in (torch.float16, torch.bfloat16):
+        # The squared values can overflow/underflow even if their norm fits.
+        x = x.float()
+    return torch.sqrt(F.avg_pool2d(x * x, kernel_size=3, stride=3).mul(9)).to(dtype)
 
 
 class Inception3a(nn.Module):  # type: ignore[misc]
@@ -262,8 +270,12 @@ class OpenFaceNet(nn.Module):  # type: ignore[misc]
         x = self.dense_layer(x)
 
         # as keras' l2_normalize does, squared sum is clipped by 1e-12 instead of the norm
+        dtype = x.dtype
+        if dtype in (torch.float16, torch.bfloat16):
+            # Keep both the sum of squares and the 1e-12 floor representable.
+            x = x.float()
         squared_sum = torch.sum(x * x, dim=1, keepdim=True).clamp(min=1e-12)
-        return cast(Tensor, x * torch.rsqrt(squared_sum))
+        return cast(Tensor, (x * torch.rsqrt(squared_sum)).to(dtype))
 
 
 def load_model(  # pylint: disable=dangerous-default-value
