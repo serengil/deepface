@@ -8,7 +8,7 @@ You can reproduce the results by executing the `Perform-Experiments.ipynb` and `
 
 ## ROC Curves
 
-ROC curves provide a valuable means of evaluating the performance of different models on a broader scale. The following illusration shows ROC curves for different facial recognition models alongside their optimal configurations yielding the highest accuracy scores.
+ROC curves provide a valuable means of evaluating the performance of different models on a broader scale. The following illustration shows ROC curves for different facial recognition models alongside their optimal configurations yielding the highest accuracy scores.
 
 <p align="center"><img src="https://raw.githubusercontent.com/serengil/deepface/master/icon/benchmarks.jpg" width="95%" height="95%"></p>
 

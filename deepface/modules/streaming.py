@@ -156,7 +156,7 @@ def analysis(
             if freeze:
                 frame += 1
 
-                # restore raw image to get rid of countdown informtion
+                # restore raw image to get rid of countdown information
                 img = raw_img.copy()
 
                 # add analyze results into img
@@ -211,7 +211,7 @@ def analysis(
             tic = time.time()
             logger.info("Freeze released")
 
-        # count how many seconds required to relased freezed image in the left up area
+        # count how many seconds required to released freezed image in the left up area
         freezed_img = countdown_to_release(img=freezed_img, tic=tic, time_threshold=time_threshold)
         display_img = img if freezed_img is None else freezed_img
 
@@ -421,8 +421,8 @@ def countdown_to_freeze(
     Args:
         img (np.ndarray): image itself
         faces_coordinates (list): list of face coordinates as tuple with x, y, w and h
-        frame_threshold (int): how many sequantial frames required with face(s) to freeze
-        num_frames_with_faces (int): how many sequantial frames do we have with face(s)
+        frame_threshold (int): how many sequential frames required with face(s) to freeze
+        num_frames_with_faces (int): how many sequential frames do we have with face(s)
     Returns:
         img (np.ndarray): image with counter values
     """

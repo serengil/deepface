@@ -147,7 +147,7 @@ def load_model(  # pylint: disable=dangerous-default-value
     url: Union[str, List[str]] = WEIGHTS_URL,
 ) -> EmotionModel:
     """
-    Consruct emotion model, download and load weights
+    Construct emotion model, download and load weights
     Returns:
         model (EmotionModel)
     """
