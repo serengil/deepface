@@ -26,7 +26,7 @@ class Fasnet:
     """
 
     def __init__(self) -> None:
-        # pytorch is an opitonal dependency, enforce it to be installed if class imported
+        # pytorch is an optional dependency, enforce it to be installed if class imported
         try:
             import torch
         except Exception as err:
@@ -146,7 +146,7 @@ class Fasnet:
         return is_real, score
 
 
-# subsdiary classes and functions
+# subsidiary classes and functions
 
 
 def to_tensor(pic: NDArray[Any]) -> Any:
