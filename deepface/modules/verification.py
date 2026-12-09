@@ -437,6 +437,8 @@ def l2_normalize(
     Args:
         x (np.ndarray or list): given vector
         axis (int): axis along which to normalize
+        epsilon (float): small value added to the norm to avoid division by zero
+            (default is 1e-10).
     Returns:
         np.ndarray: l2 normalized vector
     """
@@ -561,12 +563,13 @@ def find_confidence(
 ) -> float:
     """
     Using pre-built logistic regression model, find confidence value from distance.
-        The confidence score provides a probalistic estimate, indicating how likely
+        The confidence score provides a probabilistic estimate, indicating how likely
         the classification is correct, thus giving softer, more informative measure of
         certainty than a simple binary classification.
 
         Configuration values are calculated in experiments/distance-to-confidence.ipynb
     Args:
+        distance (float): distance between the two embeddings.
         model_name (str): Model for face recognition. Options: VGG-Face, Facenet, Facenet512,
             OpenFace, DeepFace, DeepID, Dlib, ArcFace, SFace and GhostFaceNet (default is VGG-Face).
         distance_metric (str or callable): distance metric name. Options are cosine, euclidean
