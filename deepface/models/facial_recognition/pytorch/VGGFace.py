@@ -199,6 +199,10 @@ def load_model(  # pylint: disable=dangerous-default-value
 
     model = load_model_weights(model=model, weight_file=weight_file)
 
+    # Load the full checkpoint strictly, then release the unused 2622-way classifier
+    # before the descriptor is cached or moved to the inference device.
+    model.fc8 = None
+
     descriptor = VggFaceDescriptor(model)
     descriptor.eval()
 
