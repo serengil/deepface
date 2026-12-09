@@ -164,7 +164,7 @@ def load_image_from_io_object(obj: IO[bytes]) -> NDArray[Any]:
     """
     try:
         _ = obj.seek(0)
-    except (AttributeError, TypeError, io.UnsupportedOperation):
+    except (AttributeError, TypeError, OSError):
         seekable = False
         obj = io.BytesIO(obj.read())
     else:
