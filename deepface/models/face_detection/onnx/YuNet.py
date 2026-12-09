@@ -79,10 +79,6 @@ class YuNetClient(Detector):
             """
             (x, y, w, h, x_le, y_le, x_re, y_re) = list(map(int, face[:8]))
 
-            # YuNet returns negative coordinates if it thinks part of the detected face
-            # is outside the frame.
-            x = max(x, 0)
-            y = max(y, 0)
             if resized:
                 x, y, w, h = int(x / r), int(y / r), int(w / r), int(h / r)
                 x_re, y_re, x_le, y_le = (
