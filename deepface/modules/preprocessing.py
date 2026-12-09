@@ -109,6 +109,6 @@ def resize_image(img: NDArray[Any], target_size: Tuple[int, int]) -> NDArray[Any
     img = np.expand_dims(img, axis=0)
 
     if img.max() > 1:
-        img = (img.astype(np.float32) / 255.0).astype(np.float32)
+        img /= 255.0
 
     return img
