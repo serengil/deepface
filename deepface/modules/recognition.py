@@ -359,6 +359,7 @@ def find(
     import pandas as pd
 
     df = pd.DataFrame(representations)
+    gallery_embeddings = df.pop("embedding")
 
     if silent is False:
         logger.info(f"Searching {img_path} in {df.shape[0]} length datastore")
@@ -391,16 +392,15 @@ def find(
 
         distances: List[float] = []
         confidences: List[float] = []
-        for _, instance in df.iterrows():
-            source_representation = instance["embedding"]
+        target_dims = len(target_representation)
+        for source_representation in gallery_embeddings:
             if source_representation is None:
                 # no representation for this image
                 distances.append(float("inf"))
                 confidences.append(0.0)
                 continue
 
-            target_dims = len(list(target_representation))
-            source_dims = len(list(source_representation))
+            source_dims = len(source_representation)
             if target_dims != source_dims:
                 raise DimensionMismatchError(
                     "Source and target embeddings must have same dimensions but "
@@ -432,7 +432,6 @@ def find(
         result_df["distance"] = distances
         result_df["confidence"] = confidences
 
-        result_df = result_df.drop(columns=["embedding"])
         # pylint: disable=unsubscriptable-object
 
         if similarity_search is False:
