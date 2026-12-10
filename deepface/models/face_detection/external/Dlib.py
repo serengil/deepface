@@ -73,10 +73,11 @@ class DlibClient(Detector):
                 top = detection.top()
                 bottom = detection.bottom()
 
+                # Dlib's right and bottom endpoints are inclusive; NumPy crop ends are not.
                 y = int(max(0, top))
-                h = int(min(bottom, img.shape[0]) - y)
+                h = int(min(bottom + 1, img.shape[0]) - y)
                 x = int(max(0, left))
-                w = int(min(right, img.shape[1]) - x)
+                w = int(min(right + 1, img.shape[1]) - x)
 
                 shape = self.model["sp"](img, detection)
 
