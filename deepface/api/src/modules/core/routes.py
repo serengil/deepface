@@ -304,6 +304,52 @@ def search() -> Tuple[Dict[str, Any], int]:
     )
 
 
+@blueprint.route("/identify", methods=["POST"])  # type: ignore[misc]
+def identify() -> Tuple[Dict[str, Any], int]:
+    # load injected variables and container
+    variables: Variables = blueprint.variables  # type: ignore[attr-defined]
+    container: Container = blueprint.container  # type: ignore[attr-defined]
+    if not container.auth_service.validate(request.headers):
+        return {"message": "Invalid or missing authentication token"}, 401
+
+    if variables.conection_details is None:
+        return {
+            "error": "Database connection details must be provided in `DEEPFACE_CONNECTION_DETAILS`"
+            " environment variables"
+        }, 500
+
+    try:
+        input_args = read_options()
+    except ValueError as err:
+        return {"exception": str(err)}, 400
+
+    # id of the registered identity, as search returns it
+    identity_id = input_args.get("identity_id")
+    if identity_id is None or identity_id == "":
+        return {"exception": "'identity_id' is required"}, 400
+
+    try:
+        img = extract_image_from_request("img")
+    except Exception as err:
+        return {"exception": str(err)}, 400
+
+    return service.identify(
+        img=img,
+        identity_id=identity_id,
+        model_name=input_args.get("model_name", "VGG-Face"),
+        detector_backend=input_args.get("detector_backend", "opencv"),
+        distance_metric=input_args.get("distance_metric", "cosine"),
+        enforce_detection=input_args.get("enforce_detection", True),
+        align=input_args.get("align", True),
+        l2_normalize=input_args.get("l2_normalize", False),
+        expand_percentage=int(input_args.get("expand_percentage", 0)),
+        normalization=input_args.get("normalization", "base"),
+        anti_spoofing=input_args.get("anti_spoofing", False),
+        database_type=variables.database_type,
+        connection_details=variables.conection_details,
+    )
+
+
 @blueprint.route("/build/index", methods=["POST"])  # type: ignore[misc]
 def build_index() -> Tuple[Dict[str, Any], int]:
     # load injected variables and container

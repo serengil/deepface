@@ -227,6 +227,29 @@ class DeepFaceServicer(deepface_pb2_grpc.DeepFaceServiceServicer):  # type: igno
         )
         return self.respond(context, obj, status_code)
 
+    def Identify(self, request: Any, context: Any) -> Any:
+        self.validate(context, requires_db=True)
+        if not request.identity_id:
+            context.abort(grpc.StatusCode.INVALID_ARGUMENT, "identity_id is required")
+        img = self.load_image(context, request.img)
+
+        obj, status_code = service.identify(
+            img=img,
+            identity_id=request.identity_id,
+            model_name=value_or(request, "model_name", "VGG-Face"),
+            detector_backend=value_or(request, "detector_backend", "opencv"),
+            distance_metric=value_or(request, "distance_metric", "cosine"),
+            enforce_detection=value_or(request, "enforce_detection", True),
+            align=value_or(request, "align", True),
+            l2_normalize=value_or(request, "l2_normalize", False),
+            expand_percentage=value_or(request, "expand_percentage", 0),
+            normalization=value_or(request, "normalization", "base"),
+            anti_spoofing=value_or(request, "anti_spoofing", False),
+            database_type=self.variables.database_type,
+            connection_details=self.variables.conection_details,  # type: ignore[arg-type]
+        )
+        return self.respond(context, obj, status_code)
+
     def BuildIndex(self, request: Any, context: Any) -> Any:
         self.validate(context, requires_db=True)
 

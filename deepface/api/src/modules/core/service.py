@@ -205,6 +205,45 @@ def search(
         return {"error": f"Exception while searching: {str(err)} - {tb_str}"}, 400
 
 
+def identify(
+    img: Union[str, NDArray[Any]],
+    identity_id: Union[str, int],
+    model_name: str,
+    detector_backend: str,
+    distance_metric: str,
+    enforce_detection: bool,
+    align: bool,
+    l2_normalize: bool,
+    expand_percentage: int,
+    normalization: str,
+    anti_spoofing: bool,
+    database_type: str,
+    connection_details: str,
+) -> Tuple[Dict[str, Any], int]:
+    try:
+        obj = DeepFace.identify(
+            img=img,
+            identity_id=identity_id,
+            model_name=model_name,
+            detector_backend=detector_backend,
+            distance_metric=distance_metric,
+            enforce_detection=enforce_detection,
+            align=align,
+            l2_normalize=l2_normalize,
+            expand_percentage=expand_percentage,
+            normalization=normalization,
+            anti_spoofing=anti_spoofing,
+            database_type=database_type,
+            connection_details=connection_details,
+        )
+        return to_native(obj), 200
+    except Exception as err:
+        tb_str = traceback.format_exc()
+        logger.error(str(err))
+        logger.error(tb_str)
+        return {"error": f"Exception while identifying: {str(err)} - {tb_str}"}, 400
+
+
 def build_index(
     model_name: str,
     detector_backend: str,

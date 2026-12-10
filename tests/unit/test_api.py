@@ -475,6 +475,7 @@ class TestTokenValidation(unittest.TestCase):
             ("/register", {"img": "dataset/img1.jpg"}),
             ("/build/index", {}),
             ("/search", {"img": "dataset/img1.jpg"}),
+            ("/identify", {"img": "dataset/img1.jpg", "identity_id": "1"}),
         ]
 
     def test_missing_token(self):
@@ -491,6 +492,7 @@ class TestTokenValidation(unittest.TestCase):
             assert response.status_code == 401
             logger.info(f"✅ invalid bearer token test for {endpoint} is done")
 
+    @patch("deepface.api.src.modules.core.service.identify")
     @patch("deepface.api.src.modules.core.service.build_index")
     @patch("deepface.api.src.modules.core.service.search")
     @patch("deepface.api.src.modules.core.service.register")
@@ -505,6 +507,7 @@ class TestTokenValidation(unittest.TestCase):
         mock_register,
         mock_search,
         mock_build_index,
+        mock_identify,
     ):
         mock_verify.return_value = ({"verified": True}, 200)
         mock_analyze.return_value = ({"results": []}, 200)
@@ -512,6 +515,7 @@ class TestTokenValidation(unittest.TestCase):
         mock_register.return_value = ({"inserted": 1}, 200)
         mock_search.return_value = ({"results": []}, 200)
         mock_build_index.return_value = ({"message": "Index built successfully"}, 200)
+        mock_identify.return_value = ({"verified": True}, 200)
 
         for endpoint, data in self.payloads:
             response = self.app.post(
@@ -548,6 +552,11 @@ class TestConnectionStringFailedValidation(unittest.TestCase):
         assert response.status_code == 500
         logger.info("✅ invalid connection string test for /search is done")
 
+    def test_identify(self):
+        response = self.app.post("/identify", json={})
+        assert response.status_code == 500
+        logger.info("✅ invalid connection string test for /identify is done")
+
 
 class TestConnectionStringSucceddedValidation(unittest.TestCase):
     @patch.dict(os.environ, {"DEEPFACE_CONNECTION_DETAILS": "some_connection_string"})
@@ -555,14 +564,17 @@ class TestConnectionStringSucceddedValidation(unittest.TestCase):
         self.patcher_register = patch("deepface.api.src.modules.core.service.register")
         self.patcher_search = patch("deepface.api.src.modules.core.service.search")
         self.patcher_build_index = patch("deepface.api.src.modules.core.service.build_index")
+        self.patcher_identify = patch("deepface.api.src.modules.core.service.identify")
 
         self.mock_register = self.patcher_register.start()
         self.mock_search = self.patcher_search.start()
         self.mock_build_index = self.patcher_build_index.start()
+        self.mock_identify = self.patcher_identify.start()
 
         self.mock_register.return_value = ({"inserted": 1}, 200)
         self.mock_search.return_value = ({"results": []}, 200)
         self.mock_build_index.return_value = ({"message": "Index built successfully"}, 200)
+        self.mock_identify.return_value = ({"verified": True}, 200)
 
         app = create_app()
         app.config["DEBUG"] = True
@@ -573,6 +585,7 @@ class TestConnectionStringSucceddedValidation(unittest.TestCase):
         self.patcher_register.stop()
         self.patcher_search.stop()
         self.patcher_build_index.stop()
+        self.patcher_identify.stop()
 
     def test_register(self):
         response = self.app.post("/register", json={"img": "dataset/img1.jpg"})
@@ -588,6 +601,47 @@ class TestConnectionStringSucceddedValidation(unittest.TestCase):
         response = self.app.post("/search", json={"img": "dataset/img1.jpg"})
         assert response.status_code == 200, response.data
         logger.info("✅ successful connection string test for /search is done")
+
+    def test_identify(self):
+        response = self.app.post(
+            "/identify",
+            json={"img": "dataset/img1.jpg", "identity_id": 17, "model_name": "Facenet"},
+        )
+        assert response.status_code == 200, response.data
+
+        kwargs = self.mock_identify.call_args.kwargs
+        assert kwargs["img"] == "dataset/img1.jpg"
+        assert kwargs["identity_id"] == 17
+        assert kwargs["model_name"] == "Facenet"
+        assert kwargs["database_type"] == "postgres"
+        assert kwargs["connection_details"] == "some_connection_string"
+        logger.info("✅ successful connection string test for /identify is done")
+
+    def test_identify_with_form_data(self):
+        with open("dataset/img1.jpg", "rb") as f:
+            response = self.app.post(
+                "/identify",
+                data={"img": (f, "img1.jpg"), "identity_id": "17", "align": "false"},
+                content_type="multipart/form-data",
+            )
+        assert response.status_code == 200, response.data
+
+        kwargs = self.mock_identify.call_args.kwargs
+        assert isinstance(kwargs["img"], np.ndarray)
+        assert kwargs["identity_id"] == "17"
+        assert kwargs["align"] is False
+        logger.info("✅ /identify accepts form data with a file upload")
+
+    def test_identify_requires_identity_id(self):
+        for payload in [
+            {"img": "dataset/img1.jpg"},
+            {"img": "dataset/img1.jpg", "identity_id": ""},
+        ]:
+            response = self.app.post("/identify", json=payload)
+            assert response.status_code == 400, response.data
+            assert "identity_id" in response.json["exception"]
+        self.mock_identify.assert_not_called()
+        logger.info("✅ /identify requires identity_id")
 
 
 def download_test_images(url: str):

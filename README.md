@@ -317,7 +317,7 @@ cd scripts && ./dockerize.sh
 
 <p align="center"><img src="https://raw.githubusercontent.com/serengil/deepface/master/icon/deepface-api.jpg" width="90%"></p>
 
-Face verification, facial attribute analysis, vector representation and register & search functions are covered in the API. The API accepts images as file uploads (via form data), or as exact image paths, URLs, or base64-encoded strings (via either JSON or form data).
+Face verification, facial attribute analysis, vector representation and register, search & identify functions are covered in the API. The API accepts images as file uploads (via form data), or as exact image paths, URLs, or base64-encoded strings (via either JSON or form data).
 
 ```shell
 $ curl -X POST http://localhost:5005/represent \
@@ -334,6 +334,9 @@ $ curl -X POST http://localhost:5005/register \
 
 $ curl -X POST http://localhost:5005/search \
    -d '{"img":"img1.jpg", "model_name":"Facenet"}'
+
+$ curl -X POST http://localhost:5005/identify \
+   -d '{"img":"img1.jpg", "identity_id":"17", "model_name":"Facenet"}'
 ```
 
 **gRPC API**
@@ -368,6 +371,51 @@ with open("img2.jpg", "rb") as f:
 
 response = stub.Verify(deepface_pb2.VerifyRequest(img1=img1, img2=img2))
 result = MessageToDict(response.result)
+```
+
+**MCP Server**
+
+DeepFace can be served as a [Model Context Protocol](https://modelcontextprotocol.io) server as well, so AI assistants such as Claude can verify, analyze, represent and find faces. Models are loaded on first use and stay in memory, so later calls skip the cold start.
+
+```shell
+# install mcp dependencies
+$ pip install -e ".[mcp]"  # or pip install "deepface[mcp]"
+
+# run the mcp server over stdio, as local clients launch it
+$ deepface-mcp
+
+# or serve it over http
+$ deepface-mcp --transport streamable-http --host 0.0.0.0 --port 8000
+```
+
+To use it in a local client such as Claude Desktop, add it to the client's mcp configuration:
+
+```json
+{
+  "mcpServers": {
+    "deepface": {
+      "command": "deepface-mcp"
+    }
+  }
+}
+```
+
+In Claude Code, `claude mcp add deepface -- deepface-mcp` does the same. Images can be passed as URLs, base64-encoded strings with or without the `data:image/...;base64,` prefix, or exact paths of files on the machine the server runs on.
+
+The server offers `verify`, `analyze`, `represent` and `find`, and `register`, `search`, `identify` and `build_index` for a database. As in the REST API, the database is configured with environment variables, so its credentials never pass through the assistant:
+
+```json
+{
+  "mcpServers": {
+    "deepface": {
+      "command": "deepface-mcp",
+      "env": {
+        "DEEPFACE_DATABASE_TYPE": "postgres",
+        "DEEPFACE_CONNECTION_DETAILS": "postgresql://user:password@localhost:5432/deepface"
+      }
+    }
+  }
+}
 ```
 
 **DeepFace Cloud** - [`Demo`](https://youtu.be/5o7ezk0MMqM)
