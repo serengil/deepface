@@ -227,3 +227,54 @@ def test_database_credentials_are_not_tool_arguments():
         assert "connection_details" not in properties
         assert "database_type" not in properties
     logger.info("✅ database credentials never pass through tool arguments")
+
+
+def test_models_are_loaded_on_startup(monkeypatch, capsys):
+    monkeypatch.setenv("DEEPFACE_FACE_RECOGNITION_MODELS", "Facenet512, ArcFace")
+    monkeypatch.setenv("DEEPFACE_FACE_DETECTION_MODELS", "opencv")
+    monkeypatch.setattr("sys.argv", ["deepface-mcp"])
+
+    with patch("deepface.DeepFace.build_model") as mock_build_model, patch.object(
+        mcp_server.mcp, "run"
+    ) as mock_run:
+        mcp_server.main()
+
+    built = [call.kwargs for call in mock_build_model.call_args_list]
+    assert built == [
+        {"task": "facial_recognition", "model_name": "Facenet512"},
+        {"task": "facial_recognition", "model_name": "ArcFace"},
+        {"task": "face_detector", "model_name": "opencv"},
+    ]
+    mock_run.assert_called_once_with(transport="stdio")
+
+    # stdout carries the protocol in the stdio transport, so startup logs must not go there
+    assert capsys.readouterr().out == ""
+    logger.info("✅ models listed in the environment are loaded on startup")
+
+
+@pytest.mark.parametrize("value", [None, ""])
+def test_no_models_are_loaded_on_startup_by_default(monkeypatch, value):
+    for key in ("DEEPFACE_FACE_RECOGNITION_MODELS", "DEEPFACE_FACE_DETECTION_MODELS"):
+        if value is None:
+            monkeypatch.delenv(key, raising=False)
+        else:
+            monkeypatch.setenv(key, value)
+
+    with patch("deepface.DeepFace.build_model") as mock_build_model:
+        mcp_server.load_models_on_startup()
+
+    mock_build_model.assert_not_called()
+    logger.info(f"✅ no models are loaded on startup when the environment is {value!r}")
+
+
+def test_startup_does_not_need_a_database(monkeypatch):
+    # a database setting must not stop the server, which may never use the database tools
+    monkeypatch.setenv("DEEPFACE_DATABASE_TYPE", "unknown-db")
+    monkeypatch.setenv("DEEPFACE_FACE_RECOGNITION_MODELS", "Facenet512")
+    monkeypatch.delenv("DEEPFACE_FACE_DETECTION_MODELS", raising=False)
+
+    with patch("deepface.DeepFace.build_model") as mock_build_model:
+        mcp_server.load_models_on_startup()
+
+    mock_build_model.assert_called_once_with(task="facial_recognition", model_name="Facenet512")
+    logger.info("✅ startup preloading does not depend on the database configuration")

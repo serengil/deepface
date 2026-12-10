@@ -21,6 +21,7 @@ except ImportError as import_err:
 from deepface import DeepFace, __version__
 from deepface.api.src.modules.core.service import to_native
 from deepface.api.src.dependencies.variables import Variables
+from deepface.api.src.modules.models.service import ModelService
 from deepface.commons.logger import Logger
 
 logger = Logger()
@@ -476,6 +477,21 @@ def build_index(
     return {"message": "Index built successfully"}
 
 
+def load_models_on_startup() -> None:
+    """
+    Build the models that DEEPFACE_FACE_RECOGNITION_MODELS and DEEPFACE_FACE_DETECTION_MODELS
+    list, comma separated, as the rest api does, so that the first tool call skips the cold
+    start. Models that are not listed are built on first use.
+    """
+    model_service = ModelService(
+        face_recognition_models=os.getenv("DEEPFACE_FACE_RECOGNITION_MODELS") or None,
+        face_detection_models=os.getenv("DEEPFACE_FACE_DETECTION_MODELS") or None,
+    )
+    # deepface logs to stdout, which carries the protocol in the stdio transport
+    with contextlib.redirect_stdout(sys.stderr):
+        model_service.load_models_on_startup()
+
+
 def main() -> None:
     """
     Run deepface as an mcp server. stdio is the default transport, which is what
@@ -495,6 +511,8 @@ def main() -> None:
     # logs go to stderr, because stdout carries the protocol in the stdio transport
     with contextlib.redirect_stdout(sys.stderr):
         logger.info(f"Welcome to DeepFace MCP server v{__version__} ({args.transport})!")
+
+    load_models_on_startup()
 
     if args.transport == "stdio":
         mcp.run(transport="stdio")

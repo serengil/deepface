@@ -402,6 +402,8 @@ To use it in a local client such as Claude Desktop, add it to the client's mcp c
 
 In Claude Code, `claude mcp add deepface -- deepface-mcp` does the same. Images can be passed as URLs, base64-encoded strings with or without the `data:image/...;base64,` prefix, or exact paths of files on the machine the server runs on.
 
+To build models on startup instead of on first use, list them in `DEEPFACE_FACE_RECOGNITION_MODELS` and `DEEPFACE_FACE_DETECTION_MODELS`, comma separated, as in the REST API.
+
 The server offers `verify`, `analyze`, `represent` and `find`, and `register`, `search`, `identify` and `build_index` for a database. As in the REST API, the database is configured with environment variables, so its credentials never pass through the assistant:
 
 ```json
