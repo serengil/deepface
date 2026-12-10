@@ -43,3 +43,18 @@ def test_surviving_detection_retains_its_landmarks_and_score():
     faces = detector(1.0).forward(np.zeros((32, 32, 3), np.uint8), 0.9)
     assert faces.shape == (1, 15)
     np.testing.assert_allclose(faces[0], [-4, -4, 8, 8] + [0] * 10 + [1])
+
+
+def test_yunet_pads_bgr_in_the_session_input():
+    img = np.arange(31 * 47 * 3, dtype=np.uint8).reshape(31, 47, 3)[:, ::-1]
+    img.setflags(write=False)
+    client = detector(0.0)
+    client.forward(img, 0.9)
+
+    blob = client.model.run.call_args.args[1]["input"]
+    assert blob.shape == (1, 3, INPUT_SIZE, INPUT_SIZE)
+    assert blob.dtype == np.float32
+    assert blob.flags.c_contiguous
+    np.testing.assert_array_equal(blob[0, :, :31, :47], img.transpose(2, 0, 1))
+    assert not blob[:, :, 31:, :].any()
+    assert not blob[:, :, :, 47:].any()

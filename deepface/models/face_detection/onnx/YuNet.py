@@ -117,11 +117,9 @@ class YuNetClient(Detector):
         """
         height, width = img.shape[0], img.shape[1]
 
-        # zero pad bottom and right sides to fit the input size of the graph
-        padded = np.zeros((INPUT_SIZE, INPUT_SIZE, 3), dtype=np.float32)
-        padded[:height, :width] = img
-        # channels last to channels first, opencv's blobFromImage keeps BGR without scaling
-        blob = np.ascontiguousarray(padded.transpose(2, 0, 1)[np.newaxis])
+        # Keep BGR and zero-pad directly in the graph's channels-first layout.
+        blob = np.zeros((1, 3, INPUT_SIZE, INPUT_SIZE), dtype=np.float32)
+        blob[0, :, :height, :width] = img.transpose(2, 0, 1)
 
         input_name = self.model.get_inputs()[0].name
         outputs = dict(

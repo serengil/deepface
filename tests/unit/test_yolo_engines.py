@@ -154,6 +154,29 @@ class _NoFaceSession:  # pylint: disable=too-few-public-methods
         return [np.zeros((1, 5, anchors), dtype=np.float32)]
 
 
+@pytest.mark.parametrize("size", [640, 960])
+@pytest.mark.parametrize("dtype", [np.uint8, np.float32])
+def test_yolo_session_input_matches_letterboxed_rgb(monkeypatch, size, dtype):
+    img = np.arange(79 * 113 * 3, dtype=np.uint8).reshape(79, 113, 3).astype(dtype)[:, ::-1]
+    img.setflags(write=False)
+    padded, _ = onnx_yolo.letterbox(img, size)
+    expected = padded[:, :, ::-1].transpose(2, 0, 1)[np.newaxis].astype(np.float32) / 255.0
+    client = onnx_yolo.YoloDetectorClient.__new__(onnx_yolo.YoloDetectorClient)
+    client.input_size = size
+    client.model = _NoFaceSession()
+    run = client.model.run
+
+    def check_input(outputs, inputs):
+        blob = inputs["images"]
+        assert blob.flags.c_contiguous
+        assert blob.dtype == np.float32
+        np.testing.assert_array_equal(blob, expected)
+        return run(outputs, inputs)
+
+    monkeypatch.setattr(client.model, "run", check_input)
+    assert not client.detect_faces(img)
+
+
 def test_no_candidates_return_no_faces():
     client = onnx_yolo.YoloDetectorClient.__new__(onnx_yolo.YoloDetectorClient)
     client.model = _NoFaceSession()

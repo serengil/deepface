@@ -178,10 +178,12 @@ class YoloDetectorClient(Detector):
         img_height, img_width = img.shape[:2]
 
         padded, gain = letterbox(img, self.input_size)
-        blob = padded[:, :, ::-1].transpose(2, 0, 1)[np.newaxis].astype(np.float32) / 255.0
+        # Convert BGR to contiguous RGB planes once, then normalize the owned buffer.
+        blob = padded[:, :, ::-1].transpose(2, 0, 1)[np.newaxis].astype(np.float32, order="C")
+        blob /= 255.0
         input_name = self.model.get_inputs()[0].name
         # (1, 4 + 1 + keypoints * 3, anchors) -> (anchors, 4 + 1 + keypoints * 3)
-        predictions = self.model.run(None, {input_name: np.ascontiguousarray(blob)})[0][0].T
+        predictions = self.model.run(None, {input_name: blob})[0][0].T
 
         predictions = predictions[predictions[:, 4] > confidence_threshold]
         if predictions.shape[0] == 0:
