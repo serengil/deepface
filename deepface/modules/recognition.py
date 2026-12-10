@@ -1,6 +1,7 @@
 # built-in dependencies
 from typing import List, Union, Optional, Dict, Any, Set, IO, cast, Callable, TYPE_CHECKING
 import io
+from itertools import chain
 import time
 
 # 3rd party dependencies
@@ -863,9 +864,18 @@ def __serialize_npz(representations: List[Dict[str, Any]]) -> bytes:
         if representation["embedding"] is not None
     ]
     dimension = len(valid_embeddings[0]) if len(valid_embeddings) > 0 else 0
-    embeddings = np.zeros((len(representations), dimension), dtype=np.float64)
-    if len(valid_embeddings) > 0:
-        embeddings[has_embedding] = np.array(valid_embeddings, dtype=np.float64)
+    # Check widths before flattening so a short row cannot borrow values from the next one.
+    if any(len(vector) != dimension for vector in valid_embeddings):
+        raise ValueError("Gallery embeddings must have the same dimension")
+    embeddings = np.fromiter(
+        chain.from_iterable(valid_embeddings),
+        dtype=np.float64,
+        count=len(valid_embeddings) * dimension,
+    ).reshape(len(valid_embeddings), dimension)
+    if len(valid_embeddings) < len(representations):
+        padded = np.zeros((len(representations), dimension), dtype=np.float64)
+        padded[has_embedding] = embeddings
+        embeddings = padded
 
     arrays: Dict[str, NDArray[Any]] = {
         "embedding": embeddings,
