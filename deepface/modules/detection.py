@@ -87,6 +87,8 @@ def extract_faces(
 
         anti_spoofing (boolean): Flag to enable anti spoofing (default is False).
 
+        max_faces (int): Set a limit on the number of faces to be processed (default is None).
+
     Returns:
         results (List[Dict[str, Any]]): A list of dictionaries, where each dictionary contains:
 
@@ -290,6 +292,9 @@ def detect_faces(
         align (bool): enable or disable alignment after detection
 
         expand_percentage (int): expand detected facial area with a percentage (default is 0).
+
+        max_faces (int): Set a limit on the number of faces to be processed. If set,
+            only the largest faces are kept (default is None).
 
     Returns:
         results (List[DetectedFace]): A list of DetectedFace objects

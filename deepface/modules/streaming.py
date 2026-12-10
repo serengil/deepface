@@ -69,6 +69,8 @@ def analysis(
 
         output_path (str): Path to save the output video. (default is None
             If None, no video is saved).
+
+        debug (bool): set this to True to save frame outcomes (default is False).
     Returns:
         None
     """
@@ -236,8 +238,8 @@ def build_facial_recognition_model(model_name: str) -> None:
     Args:
         model_name (str): Model for face recognition. Options: VGG-Face, Facenet, Facenet512,
             OpenFace, DeepFace, DeepID, Dlib, ArcFace, SFace and GhostFaceNet (default is VGG-Face).
-    Returns
-        input_shape (tuple): input shape of given facial recognitio n model.
+    Returns:
+        None
     """
     _ = DeepFace.build_model(task="facial_recognition", model_name=model_name)
     logger.info(f"{model_name} is built")
@@ -267,6 +269,7 @@ def search_identity(
         result (tuple): result consisting of following objects
             identified image path (str)
             identified image itself (np.ndarray)
+            confidence (float)
     """
     target_path = None
     target_img = None
@@ -483,8 +486,10 @@ def grab_facial_areas(
             'mtcnn', 'ssd', 'dlib', 'mediapipe', 'yolov8', 'yolov11n', 'yolov11s', 'yolov11m',
             'centerface' or 'skip' (default is opencv).
         threshold (int): threshold for facial area, discard smaller ones
-    Returns
+        anti_spoofing (boolean): Flag to enable anti spoofing (default is False).
+    Returns:
         result (list): list of tuple with x, y, w and h coordinates
+            also is_real and antispoof_score keys
     """
     try:
         face_objs: List[Dict[str, Any]] = cast(
