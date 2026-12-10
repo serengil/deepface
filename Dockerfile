@@ -1,5 +1,5 @@
 # base image
-FROM python:3.8.12-slim
+FROM python:3.10.16-slim
 LABEL org.opencontainers.image.source https://github.com/serengil/deepface
 
 # -----------------------------------
@@ -18,13 +18,14 @@ WORKDIR /app
 COPY ./deepface /app/deepface
 # even though we will use local requirements, this one is required to perform install deepface from source code
 COPY ./requirements_base.txt /app/requirements_base.txt
-# setup.py reads requirements of the backend engine, api, cli, pandas and grpc extras as well
+# setup.py reads requirements of the backend engine, api, cli, pandas, grpc and mcp extras as well
 COPY ./requirements_tf.txt /app/requirements_tf.txt
 COPY ./requirements_pytorch.txt /app/requirements_pytorch.txt
 COPY ./requirements_api.txt /app/requirements_api.txt
 COPY ./requirements_cli.txt /app/requirements_cli.txt
 COPY ./requirements_pandas.txt /app/requirements_pandas.txt
 COPY ./requirements_grpc.txt /app/requirements_grpc.txt
+COPY ./requirements_mcp.txt /app/requirements_mcp.txt
 COPY ./requirements_local /app/requirements_local.txt
 COPY ./package_info.json /app/
 COPY ./setup.py /app/

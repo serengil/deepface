@@ -13,6 +13,7 @@ service DeepFaceService {
   rpc Analyze(AnalyzeRequest) returns (DeepFaceResponse);
   rpc Register(RegisterRequest) returns (DeepFaceResponse);
   rpc Search(SearchRequest) returns (DeepFaceResponse);
+  rpc Identify(IdentifyRequest) returns (DeepFaceResponse);
   rpc BuildIndex(BuildIndexRequest) returns (DeepFaceResponse);
 }
 
@@ -84,6 +85,21 @@ message SearchRequest {
   optional bool anti_spoofing = 11;
   optional bool similarity_search = 12;
   optional int32 k = 13;
+}
+
+message IdentifyRequest {
+  Image img = 1;
+  // id of the registered identity, as search returns it. numeric ids are sent as text.
+  string identity_id = 2;
+  optional string model_name = 3;
+  optional string detector_backend = 4;
+  optional string distance_metric = 5;
+  optional bool enforce_detection = 6;
+  optional bool align = 7;
+  optional bool l2_normalize = 8;
+  optional int32 expand_percentage = 9;
+  optional string normalization = 10;
+  optional bool anti_spoofing = 11;
 }
 
 message BuildIndexRequest {

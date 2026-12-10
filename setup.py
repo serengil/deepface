@@ -27,6 +27,8 @@ cli_requirements = parse_requirements("requirements_cli.txt")
 pandas_requirements = parse_requirements("requirements_pandas.txt")
 # `pip install "deepface[grpc]"` installs the dependencies to serve deepface over grpc
 grpc_requirements = parse_requirements("requirements_grpc.txt")
+# `pip install "deepface[mcp]"` installs the dependencies to serve deepface as an mcp server
+mcp_requirements = parse_requirements("requirements_mcp.txt")
 
 with open("package_info.json", "r", encoding="utf-8") as f:
     package_info = json.load(f)
@@ -52,6 +54,7 @@ setuptools.setup(
                 "requirements_cli.txt",
                 "requirements_pandas.txt",
                 "requirements_grpc.txt",
+                "requirements_mcp.txt",
                 "package_info.json",
             ],
         )
@@ -66,9 +69,12 @@ setuptools.setup(
         "Operating System :: OS Independent",
     ],
     entry_points={
-        "console_scripts": ["deepface = deepface.DeepFace:cli"],
+        "console_scripts": [
+            "deepface = deepface.DeepFace:cli",
+            "deepface-mcp = deepface.api.src.mcp_server:main",
+        ],
     },
-    python_requires=">=3.8",
+    python_requires=">=3.10",
     license="MIT",
     install_requires=requirements,
     extras_require={
@@ -76,6 +82,7 @@ setuptools.setup(
         "pytorch": pytorch_requirements,
         "api": api_requirements,
         "grpc": grpc_requirements,
+        "mcp": mcp_requirements,
         "cli": cli_requirements,
         "pandas": pandas_requirements,
     },

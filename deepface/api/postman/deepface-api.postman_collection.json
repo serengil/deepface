@@ -320,6 +320,37 @@
 			"response": []
 		},
 		{
+			"name": "Identify - default",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"img\": \"https://raw.githubusercontent.com/serengil/deepface/refs/heads/master/tests/unit/dataset/img1.jpg\",\n  \"identity_id\": \"1\",\n  \"model_name\": \"Facenet\",\n  \"detector_backend\": \"mtcnn\",\n  \"align\": true,\n  \"l2_normalize\": true,\n  \"distance_metric\": \"cosine\"\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "http://127.0.0.1:5005/identify",
+					"protocol": "http",
+					"host": [
+						"127",
+						"0",
+						"0",
+						"1"
+					],
+					"port": "5005",
+					"path": [
+						"identify"
+					]
+				}
+			},
+			"response": []
+		},
+		{
 			"name": "Build index",
 			"request": {
 				"method": "POST",
