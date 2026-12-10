@@ -127,11 +127,10 @@ def analysis(
         if not has_frame:
             break
 
-        raw_img = img.copy()  # type: ignore[union-attr]
-
         faces_coordinates = []
 
         if not freeze:
+            raw_img = img.copy()  # type: ignore[union-attr]
             faces_coordinates = grab_facial_areas(
                 img=img, detector_backend=detector_backend, anti_spoofing=anti_spoofing
             )
