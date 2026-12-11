@@ -172,3 +172,19 @@ def test_identify_error_is_returned_as_grpc_status(servicer):
     assert context.code == grpc.StatusCode.INVALID_ARGUMENT
     assert "Identity 404 not found" in context.details
     logger.info("✅ grpc Identify returns errors as grpc status codes")
+
+
+def test_search_keeps_large_ids_exact(servicer):
+    # milvus ids are 63-bit integers, while protobuf struct stores numbers as doubles
+    milvus_id = 7234567890123456789
+    found = {"results": [[{"id": milvus_id, "img_name": "alice"}, {"id": 17, "img_name": "bob"}]]}
+    request = deepface_pb2.SearchRequest(img=deepface_pb2.Image(path="dataset/img1.jpg"))
+    with patch("deepface.api.src.modules.core.service.search", return_value=(found, 200)):
+        response = servicer.Search(request, FakeContext())
+
+    alice, bob = response.result["results"][0]
+    # large ids come back as text, exactly as identify expects them
+    assert alice["id"] == str(milvus_id)
+    # ids that a double holds exactly stay as numbers
+    assert bob["id"] == 17
+    logger.info("✅ grpc Search keeps large ids exact")
