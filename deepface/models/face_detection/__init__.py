@@ -35,6 +35,7 @@ onnxruntime.
 |              |    |         |      |        |          | onnx: base                        |
 | yunet        |    |         | F    |        |          | base                              |
 | centerface   |    |         | F    |        |          | base                              |
+| scrfd        |    |         | F    |        |          | base                              |
 | opencv       |    |         |      | F      |          | base (haar cascade)               |
 | ssd          |    |         |      | F      |          | base (caffe model, opencv < 5)    |
 | dlib         |    |         |      |        | F        | dlib (hog)                        |

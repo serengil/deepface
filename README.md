@@ -231,7 +231,7 @@ backends = [
     'mediapipe', 'yolov8n', 'yolov8m', 
     'yolov8l', 'yolov11n', 'yolov11s', 'yolov11m',
     'yolov11l', 'yolov12n', 'yolov12s', 'yolov12m',
-    'yolov12l', 'yunet', 'centerface',
+    'yolov12l', 'yunet', 'centerface', 'scrfd',
 ]
 detector = backends[3]
 align = True
