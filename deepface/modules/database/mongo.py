@@ -313,7 +313,7 @@ class MongoDbClient(Database):
             ignored, because a single collection stores the embeddings of all criteria, and
             the record itself carries the criteria that it was registered with.
         Args:
-            identity_id (str or int): ID of the record to fetch.
+            identity_id (str or int): Integer sequence ID, or its string representation.
             model_name (str): Name of the model. Ignored.
             detector_backend (str): Name of the detector backend. Ignored.
             aligned (bool): Whether the embeddings are aligned. Ignored.
@@ -321,6 +321,14 @@ class MongoDbClient(Database):
         Returns:
             Optional[Dict[str, Any]]: Embedding record, or None if no record found for given id.
         """
+        if isinstance(identity_id, str):
+            try:
+                identity_id = int(identity_id)
+            except ValueError:
+                return None
+            if not -(2**63) <= identity_id < 2**63:
+                return None
+
         doc = self.embeddings.find_one(
             {"sequence": identity_id},
             {
