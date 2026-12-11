@@ -159,6 +159,7 @@ WEIGHT_SOURCES = [
     ("face_detector", "yunet", ["WEIGHTS_URL"]),
     ("face_detector", "dlib", ["WEIGHTS_URL"]),
     ("face_detector", "centerface", ["WEIGHTS_URL"]),
+    ("face_detector", "scrfd", ["WEIGHTS_URL"]),
     # mtcnn downloads weights on onnx only, its tensorflow and pytorch packages bring theirs
     ("face_detector", "mtcnn", ["PNET_WEIGHTS_URL", "RNET_WEIGHTS_URL", "ONET_WEIGHTS_URL"]),
     ("face_detector", "yolov8n", ["YoloModel.V8N"]),
