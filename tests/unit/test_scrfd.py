@@ -71,3 +71,27 @@ def test_scrfd_is_available_as_a_detector_backend():
     facial_area = face_objs[0]["facial_area"]
     assert facial_area["left_eye"][0] > facial_area["right_eye"][0]
     assert face_objs[0]["confidence"] > 0.5
+
+
+@pytest.mark.parametrize("crop", ["portrait", "landscape"])
+def test_scrfd_keeps_coordinates_on_non_square_images(client, crop):
+    img = cv2.imread("dataset/img1.jpg")
+    full = client.detect_faces(img)[0]
+    # crop around the face so the padded side of the 640 input changes
+    pad = 40
+    if crop == "portrait":
+        x0, y0 = max(full.x - pad, 0), 0
+        cropped = img[:, x0 : full.x + full.w + pad]
+    else:
+        x0, y0 = 0, max(full.y - pad, 0)
+        cropped = img[y0 : full.y + full.h + pad, :]
+    face = client.detect_faces(np.ascontiguousarray(cropped))[0]
+
+    # the same face is found at the same place, shifted by the crop offset. the graph sees the
+    # face at another scale, so its box moves a little, but never by a sizeable part of the face
+    tol = 0.05 * max(full.w, full.h)
+    assert face.x + x0 == pytest.approx(full.x, abs=tol)
+    assert face.y + y0 == pytest.approx(full.y, abs=tol)
+    assert face.w == pytest.approx(full.w, abs=tol)
+    assert face.right_eye[0] + x0 == pytest.approx(full.right_eye[0], abs=tol)
+    assert face.left_eye[1] + y0 == pytest.approx(full.left_eye[1], abs=tol)
