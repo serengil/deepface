@@ -1,13 +1,15 @@
-from typing import List, Union
+import numpy as np
 
 
-def is_flat_embedding(x: Union[List[float], List[List[float]]]) -> bool:
+def is_flat_embedding(x: object) -> bool:
     """
-    Check if the embeddings represent a single flat list of floats
+    Check if the embeddings represent a flat list of Python or NumPy integer/floating scalars
         rather than a list of list of float.
     Args:
-        x (List[float] or List[List[float]]): Embeddings to check.
+        x (object): Value to check for a flat numeric embedding.
     Returns:
-        bool: True if x is a flat list of floats, False otherwise.
+        bool: True if x is a flat list of real numeric scalars, False otherwise.
     """
-    return isinstance(x, list) and all(isinstance(i, (int, float)) for i in x)
+    return isinstance(x, list) and all(
+        isinstance(i, (int, float, np.integer, np.floating)) for i in x
+    )

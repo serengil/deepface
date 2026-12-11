@@ -1,5 +1,5 @@
 # built-in dependencies
-from typing import List, Union, cast
+from typing import Any, List, TYPE_CHECKING, TypeVar, Union, cast, overload
 
 # third-party dependencies
 import numpy as np
@@ -8,17 +8,38 @@ import numpy as np
 from deepface.config.minmax import get_minmax_values
 from deepface.commons.embed_utils import is_flat_embedding
 
+if TYPE_CHECKING:
+    EmbeddingScalar = Union[float, np.floating[Any], np.integer[Any]]
+else:
+    # Older NumPy versions do not support scalar type subscription at runtime.
+    EmbeddingScalar = Union[float, np.floating, np.integer]
 
+_Scalar = TypeVar("_Scalar", bound=EmbeddingScalar)
+_PythonEmbeddings = Union[List[float], List[List[float]]]
+_NumericEmbeddings = Union[List[_Scalar], List[List[_Scalar]]]
+_EmbeddingResult = Union[_PythonEmbeddings, List[EmbeddingScalar], List[List[EmbeddingScalar]]]
+
+
+@overload
 def normalize_embedding_minmax(
-    model_name: str, embeddings: Union[List[float], List[List[float]]]
-) -> Union[List[float], List[List[float]]]:
+    model_name: str, embeddings: _PythonEmbeddings
+) -> _PythonEmbeddings: ...
+
+
+@overload
+def normalize_embedding_minmax(
+    model_name: str, embeddings: _NumericEmbeddings[_Scalar]
+) -> _EmbeddingResult: ...
+
+
+def normalize_embedding_minmax(model_name: str, embeddings: List[Any]) -> _EmbeddingResult:
     """
     Normalize embeddings using min-max normalization based on model-specific min-max values.
     Args:
         model_name (str): Name of the model to get min-max values for.
-        embeddings (List[float] or List[List[float]]): Embeddings to normalize.
+        embeddings (list): One embedding or a batch, containing Python or NumPy real scalars.
     Returns:
-        List[float] or List[List[float]]: Normalized embeddings.
+        list: Normalized embeddings, preserving the flat or batched layout.
     """
     dim_min, dim_max = get_minmax_values(model_name)
 
@@ -50,15 +71,21 @@ def normalize_embedding_minmax(
     return embeddings
 
 
-def normalize_embedding_l2(
-    embeddings: Union[List[float], List[List[float]]],
-) -> Union[List[float], List[List[float]]]:
+@overload
+def normalize_embedding_l2(embeddings: _PythonEmbeddings) -> _PythonEmbeddings: ...
+
+
+@overload
+def normalize_embedding_l2(embeddings: _NumericEmbeddings[_Scalar]) -> _EmbeddingResult: ...
+
+
+def normalize_embedding_l2(embeddings: List[Any]) -> _EmbeddingResult:
     """
     Normalize embeddings using L2 normalization.
     Args:
-        embeddings (List[float] or List[List[float]]): Embeddings to normalize.
+        embeddings (list): One embedding or a batch, containing Python or NumPy real scalars.
     Returns:
-        List[float] or List[List[float]]: L2-normalized embeddings.
+        list: L2-normalized embeddings, preserving the flat or batched layout.
     """
     if is_flat_embedding(embeddings):
         norm = float(np.linalg.norm(embeddings))
