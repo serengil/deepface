@@ -18,11 +18,13 @@ except ImportError as import_err:
 
 # pylint: disable=wrong-import-position
 # project dependencies
-from deepface import DeepFace, __version__
-from deepface.api.src.modules.core.service import to_native
-from deepface.api.src.dependencies.variables import Variables
-from deepface.api.src.modules.models.service import ModelService
-from deepface.commons.logger import Logger
+# Importing DeepFace can log cache-directory initialization before the transport starts.
+with contextlib.redirect_stdout(sys.stderr):
+    from deepface import DeepFace, __version__
+    from deepface.api.src.modules.core.service import to_native
+    from deepface.api.src.dependencies.variables import Variables
+    from deepface.api.src.modules.models.service import ModelService
+    from deepface.commons.logger import Logger
 
 logger = Logger()
 
