@@ -36,3 +36,13 @@ def test_float64_controls(a, b, expected):
 def test_invalid_rank():
     with pytest.raises(ValueError):
         target.find_angular_distance(np.zeros((1, 1, 2)), np.zeros((1, 1, 2)))
+
+
+@pytest.mark.parametrize("distance", [target.find_angular_distance, target.find_cosine_distance])
+@pytest.mark.parametrize("other", [np.ones(2), np.zeros(2)])
+def test_zero_vector_matches_batch(distance, other):
+    zero = np.zeros(2)
+    with np.errstate(invalid="raise", divide="raise"):
+        expected = distance(zero[None], other[None])[0, 0]
+        assert distance(zero, other) == pytest.approx(expected)
+        assert distance(other, zero) == pytest.approx(expected)

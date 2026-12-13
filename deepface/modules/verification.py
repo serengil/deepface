@@ -321,7 +321,9 @@ def find_cosine_distance(
         dot_product = np.dot(source_representation, test_representation)
         source_norm = np.linalg.norm(source_representation)
         test_norm = np.linalg.norm(test_representation)
-        distances = 1 - dot_product / (source_norm * test_norm)
+        denominator = source_norm * test_norm
+        similarity = dot_product / denominator if denominator else 0.0
+        distances = 1 - similarity
         return cast(np.float64, distances)
     elif source_representation.ndim == 2 and test_representation.ndim == 2:
         # list of embeddings (batch)
@@ -363,7 +365,8 @@ def find_angular_distance(
         dot_product = np.dot(source_representation, test_representation)
         source_norm = np.linalg.norm(source_representation)
         test_norm = np.linalg.norm(test_representation)
-        similarity = dot_product / (source_norm * test_norm)
+        denominator = source_norm * test_norm
+        similarity = dot_product / denominator if denominator else 0.0
         distances = np.arccos(np.clip(similarity, -1.0, 1.0)) / np.pi
         return cast(np.float64, distances)
     elif source_representation.ndim == 2 and test_representation.ndim == 2:
