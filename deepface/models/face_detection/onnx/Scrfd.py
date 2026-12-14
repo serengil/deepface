@@ -122,8 +122,8 @@ class ScrfdClient(Detector):
             rows, cols = INPUT_SIZE // stride, INPUT_SIZE // stride
             # anchor centers in x, y order, each one repeated for its anchors
             ys, xs = np.mgrid[:rows, :cols]
-            centers = (np.stack([xs, ys], axis=-1) * stride).reshape(-1, 2).astype(np.float32)
-            centers = np.repeat(centers, NUM_ANCHORS, axis=0)
+            grid = (np.stack([xs, ys], axis=-1) * stride).reshape(-1, 2).astype(np.float32)
+            centers = np.repeat(grid, NUM_ANCHORS, axis=0)
 
             keep = np.where(scores >= threshold)[0]
             scores_list.append(scores[keep])
@@ -138,8 +138,8 @@ class ScrfdClient(Detector):
         detections = np.hstack((boxes, scores[:, np.newaxis])).astype(np.float32)[order]
         kps = kps[order]
 
-        keep = nms(detections, NMS_THRESHOLD)
-        return detections[keep], kps[keep].reshape(-1, 5, 2)
+        kept = nms(detections, NMS_THRESHOLD)
+        return detections[kept], kps[kept].reshape(-1, 5, 2)
 
 
 def distance2bbox(points: NDArray[Any], distance: NDArray[Any]) -> NDArray[Any]:
@@ -170,9 +170,9 @@ def nms(detections: NDArray[Any], threshold: float) -> List[int]:
     """
     x1, y1, x2, y2 = detections[:, 0], detections[:, 1], detections[:, 2], detections[:, 3]
     areas = (x2 - x1 + 1) * (y2 - y1 + 1)
-    order = np.arange(detections.shape[0])
+    order: NDArray[Any] = np.arange(detections.shape[0])
 
-    keep = []
+    keep: List[int] = []
     while order.size > 0:
         i = order[0]
         keep.append(int(i))
