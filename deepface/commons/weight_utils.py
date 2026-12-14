@@ -49,6 +49,8 @@ def download_weights_if_necessary(
     if len(source_urls) == 0:
         raise ValueError(f"no source url is given to download {file_name}")
 
+    # Standalone downloads may run before DeepFace initializes the cache.
+    folder_utils.initialize_folder()
     output = target_file if compress_type is None else f"{target_file}.{compress_type}"
 
     last_err: Optional[Exception] = None
