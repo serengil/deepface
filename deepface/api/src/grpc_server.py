@@ -42,6 +42,9 @@ logger = Logger()
 # default 4MB message size limit is too small for high resolution images
 MAX_MESSAGE_LENGTH = 100 * 1024 * 1024
 
+# protobuf struct keeps every number as a double, which holds integers exactly up to 2**53 only
+MAX_SAFE_INTEGER = 2**53
+
 # grpc status codes corresponding to http status codes returned by service layer
 STATUS_CODES = {
     400: grpc.StatusCode.INVALID_ARGUMENT,
@@ -89,8 +92,14 @@ def to_struct(obj: Dict[str, Any]) -> Struct:
             return value.tolist()
         return str(value)
 
+    def parse_int(text: str) -> Union[int, str]:
+        # larger integers, e.g. 63-bit milvus ids, are sent as text instead of being rounded,
+        # so that they can be passed back as identity_id, which is text already
+        value = int(text)
+        return value if abs(value) <= MAX_SAFE_INTEGER else text
+
     struct = Struct()
-    struct.update(json.loads(json.dumps(obj, default=default)))
+    struct.update(json.loads(json.dumps(obj, default=default), parse_int=parse_int))
     return struct
 
 
