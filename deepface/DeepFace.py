@@ -77,7 +77,7 @@ def build_model(model_name: str, task: str = "facial_recognition") -> Any:
             - opencv, mtcnn, ssd, dlib, retinaface, mediapipe,
                 yolov8n, yolov8m, yolov8l, yolov11n, yolov11s, yolov11m,
                 yolov11l, yolov12n, yolov12s, yolov12m, yolov12l,
-                yunet or centerface for face detectors
+                yunet, centerface or scrfd for face detectors
             - Fasnet for spoofing
         task (str): facial_recognition, facial_attribute, face_detector, spoofing
             default is facial_recognition
@@ -120,7 +120,7 @@ def verify(
         detector_backend (string): face detector backend. Options: 'opencv', 'retinaface',
             'mtcnn', 'ssd', 'dlib', 'mediapipe', 'yolov8n', 'yolov8m', 'yolov8l', 'yolov11n',
             'yolov11s', 'yolov11m', 'yolov11l', 'yolov12n', 'yolov12s', 'yolov12m', 'yolov12l',
-            'centerface' or 'skip' (default is opencv).
+            'centerface', 'scrfd' or 'skip' (default is opencv).
 
         distance_metric (string or callable): Metric for measuring similarity. Options:
             'cosine', 'euclidean', 'euclidean_l2', 'angular' (default is cosine).
@@ -218,7 +218,7 @@ def analyze(
 
         detector_backend (string): face detector backend. Options: 'opencv', 'retinaface',
             'mtcnn', 'ssd', 'dlib', 'mediapipe', 'yolov8', 'yolov11n',  'yolov11s', 'yolov11m',
-            'centerface' or 'skip' (default is opencv).
+            'centerface', 'scrfd' or 'skip' (default is opencv).
 
         align (boolean): Perform alignment based on the eye positions (default is True).
 
@@ -345,7 +345,7 @@ def find(
 
         detector_backend (string): face detector backend. Options: 'opencv', 'retinaface',
             'mtcnn', 'ssd', 'dlib', 'mediapipe', 'yolov8', 'yolov11n', 'yolov11s', 'yolov11m',
-            'centerface' or 'skip' (default is opencv).
+            'centerface', 'scrfd' or 'skip' (default is opencv).
 
         align (boolean): Perform alignment based on the eye positions (default is True).
 
@@ -495,7 +495,7 @@ def represent(
 
         detector_backend (string): face detector backend. Options: 'opencv', 'retinaface',
             'mtcnn', 'ssd', 'dlib', 'mediapipe', 'yolov8', 'yolov11n', 'yolov11s', 'yolov11m',
-            'centerface' or 'skip' (default is opencv).
+            'centerface', 'scrfd' or 'skip' (default is opencv).
 
         align (boolean): Perform alignment based on the eye positions (default is True).
 
@@ -576,7 +576,7 @@ def stream(
 
         detector_backend (string): face detector backend. Options: 'opencv', 'retinaface',
             'mtcnn', 'ssd', 'dlib', 'mediapipe', 'yolov8', 'yolov11n', 'yolov11s', 'yolov11m',
-            'centerface' or 'skip' (default is opencv).
+            'centerface', 'scrfd' or 'skip' (default is opencv).
 
         distance_metric (string): Metric for measuring similarity. Options: 'cosine',
             'euclidean', 'euclidean_l2', 'angular' (default is cosine).
@@ -640,7 +640,7 @@ def extract_faces(
 
         detector_backend (string): face detector backend. Options: 'opencv', 'retinaface',
             'mtcnn', 'ssd', 'dlib', 'mediapipe', 'yolov8', 'yolov11n', 'yolov11s', 'yolov11m',
-            'centerface' or 'skip' (default is opencv).
+            'centerface', 'scrfd' or 'skip' (default is opencv).
 
         enforce_detection (boolean): If no face is detected in an image, raise an exception.
             Set to False to avoid the exception for low-resolution images (default is True).
@@ -730,7 +730,7 @@ def detectFace(
 
         detector_backend (string): face detector backend. Options: 'opencv', 'retinaface',
             'mtcnn', 'ssd', 'dlib', 'mediapipe', 'yolov8', 'yolov11n', 'yolov11s', 'yolov11m',
-            'centerface' or 'skip' (default is opencv).
+            'centerface', 'scrfd' or 'skip' (default is opencv).
 
         enforce_detection (boolean): If no face is detected in an image, raise an exception.
             Set to False to avoid the exception for low-resolution images (default is True).
@@ -787,7 +787,7 @@ def register(
         detector_backend (string): face detector backend. Options: 'opencv', 'retinaface',
             'mtcnn', 'ssd', 'dlib', 'mediapipe', 'yolov8n', 'yolov8m', 'yolov8l', 'yolov11n',
             'yolov11s', 'yolov11m', 'yolov11l', 'yolov12n', 'yolov12s', 'yolov12m', 'yolov12l',
-            'centerface' or 'skip' (default is opencv).
+            'centerface', 'scrfd' or 'skip' (default is opencv).
         enforce_detection (boolean): If no face is detected in an image, raise an exception.
             Set to False to avoid the exception for low-resolution images (default is True).
         align (bool): Flag to enable face alignment (default is True).
@@ -877,7 +877,7 @@ def search(
         detector_backend (string): face detector backend. Options: 'opencv', 'retinaface',
             'mtcnn', 'ssd', 'dlib', 'mediapipe', 'yolov8n', 'yolov8m', 'yolov8l', 'yolov11n',
             'yolov11s', 'yolov11m', 'yolov11l', 'yolov12n', 'yolov12s', 'yolov12m', 'yolov12l',
-            'centerface' or 'skip' (default is opencv).
+            'centerface', 'scrfd' or 'skip' (default is opencv).
         distance_metric (string): Metric for measuring similarity. Options: 'cosine',
             'euclidean', 'angular' (default is cosine).
         enforce_detection (boolean): If no face is detected in an image, raise an exception.
@@ -1005,7 +1005,7 @@ def identify(
         detector_backend (string): face detector backend. Options: 'opencv', 'retinaface',
             'mtcnn', 'ssd', 'dlib', 'mediapipe', 'yolov8n', 'yolov8m', 'yolov8l', 'yolov11n',
             'yolov11s', 'yolov11m', 'yolov11l', 'yolov12n', 'yolov12s', 'yolov12m', 'yolov12l',
-            'centerface' or 'skip' (default is opencv).
+            'centerface', 'scrfd' or 'skip' (default is opencv).
         distance_metric (string): Metric for measuring similarity. Options: 'cosine',
             'euclidean', 'euclidean_l2', 'angular' (default is cosine).
         enforce_detection (boolean): If no face is detected in an image, raise an exception.
@@ -1118,7 +1118,7 @@ def build_index(
         detector_backend (string): face detector backend. Options: 'opencv', 'retinaface',
             'mtcnn', 'ssd', 'dlib', 'mediapipe', 'yolov8n', 'yolov8m', 'yolov8l', 'yolov11n',
             'yolov11s', 'yolov11m', 'yolov11l', 'yolov12n', 'yolov12s', 'yolov12m', 'yolov12l',
-            'centerface' or 'skip' (default is opencv).
+            'centerface', 'scrfd' or 'skip' (default is opencv).
         align (bool): Flag to enable face alignment (default is True).
         l2_normalize (bool): Flag to enable L2 normalization (unit vector normalization)
         max_neighbors_per_node (int): Maximum number of neighbors per node in the index

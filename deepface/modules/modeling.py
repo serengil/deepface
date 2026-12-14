@@ -173,6 +173,7 @@ AVAILABLE_MODELS: Final[AvailableModels] = {
         # deprecated name of mtcnn on pytorch, see DEPRECATED_MODELS
         "fastmtcnn": {ANY: "deepface.models.face_detection.pytorch.MtCnn.MtCnnClient"},
         "centerface": {ANY: "deepface.models.face_detection.onnx.CenterFace.CenterFaceClient"},
+        "scrfd": {ANY: "deepface.models.face_detection.onnx.Scrfd.ScrfdClient"},
     },
 }
 
@@ -236,7 +237,7 @@ def build_model(task: str, model_name: str) -> Any:
                 ArcFace, SFace and GhostFaceNet for face recognition
             - Age, Gender, Emotion, Race for facial attributes
             - opencv, mtcnn, ssd, dlib, retinaface, mediapipe, yolov8, 'yolov11n',
-                'yolov11s', 'yolov11m', yunet or centerface for face detectors
+                'yolov11s', 'yolov11m', yunet, centerface or scrfd for face detectors
             - Fasnet for spoofing
     Returns:
             built model class

@@ -119,7 +119,7 @@ def verify(
             Dlib, SFace, GhostFaceNet or Buffalo_L.
         detector_backend: opencv, retinaface, mtcnn, ssd, dlib, mediapipe, yolov8n,
             yolov8m, yolov8l, yolov11n, yolov11s, yolov11m, yolov11l, yolov12n, yolov12s,
-            yolov12m, yolov12l, yunet, centerface or skip.
+            yolov12m, yolov12l, yunet, centerface, scrfd or skip.
         distance_metric: cosine, euclidean, euclidean_l2 or angular.
         enforce_detection: raise an error if no face is detected in an image.
         align: align faces by the eyes before recognition.
