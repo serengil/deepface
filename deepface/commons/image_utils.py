@@ -205,8 +205,9 @@ def load_image_from_base64(uri: str) -> NDArray[Any]:
 
     nparr = np.frombuffer(decoded_bytes, np.uint8)
     img_bgr = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
-    # img_rgb = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)
-    return cast(NDArray[Any], img_bgr)
+    if img_bgr is None:
+        raise ValueError("Failed to decode image")
+    return img_bgr
 
 
 def load_image_from_file_storage(file: "FileStorage") -> NDArray[Any]:
