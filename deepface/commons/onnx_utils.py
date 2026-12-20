@@ -64,6 +64,9 @@ def build_session(
 
     providers = resolve_providers(ort.get_available_providers())
 
+    if PROVIDERS["cuda"] in providers or PROVIDERS["tensorrt"] in providers:
+        preload_cuda_libraries(ort)
+
     # only log errors, some graphs (e.g. sface) flood stderr with harmless optimization warnings
     session_options = ort.SessionOptions()
     session_options.log_severity_level = 3
@@ -86,6 +89,36 @@ def build_session(
             "If the issue persists, consider downloading the file directly from the source "
             "and copying it to the target folder."
         ) from err
+
+
+# onnxruntime.preload_dlls is called at most once per process
+_cuda_libraries_preloaded = False
+
+
+def preload_cuda_libraries(ort: Any) -> None:
+    """
+    Load the CUDA and cuDNN libraries that onnxruntime-gpu needs before the first session
+    that runs on cuda or tensorrt is built. When these libraries come from pip packages
+    (e.g. nvidia-cudnn-cu12) instead of a system wide install, onnxruntime does not find
+    them by itself and the session silently falls back to cpu.
+    Args:
+        ort (module): onnxruntime
+    """
+    global _cuda_libraries_preloaded  # pylint: disable=global-statement
+    if _cuda_libraries_preloaded:
+        return
+    _cuda_libraries_preloaded = True
+
+    # onnxruntime offers preload_dlls since 1.21
+    preload_dlls = getattr(ort, "preload_dlls", None)
+    if preload_dlls is None:
+        return
+
+    try:
+        preload_dlls()
+    except Exception as err:  # pylint: disable=broad-except
+        # the libraries may still be found on the system path, so do not fail here
+        logger.debug(f"onnxruntime.preload_dlls failed: {err}")
 
 
 def resolve_providers(available: List[str]) -> List[str]:
