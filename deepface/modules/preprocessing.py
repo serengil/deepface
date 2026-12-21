@@ -75,14 +75,13 @@ def resize_image(img: NDArray[Any], target_size: Tuple[int, int]) -> NDArray[Any
     Returns:
         img (np.ndarray): resized input image
     """
-    factor_0 = target_size[0] / img.shape[0]
-    factor_1 = target_size[1] / img.shape[1]
-    factor = min(factor_0, factor_1)
-
-    dsize = (
-        max(1, int(img.shape[1] * factor)),
-        max(1, int(img.shape[0] * factor)),
-    )
+    height, width = img.shape[:2]
+    target_height, target_width = target_size
+    # A floating-point scale can truncate an exact fit (55 * (112 / 55)) to 111.
+    if width * target_height >= height * target_width:
+        dsize = (target_width, max(1, height * target_width // width))
+    else:
+        dsize = (max(1, width * target_height // height), target_height)
     img = cv2.resize(img, dsize)
 
     diff_0 = target_size[0] - img.shape[0]

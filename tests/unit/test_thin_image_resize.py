@@ -25,7 +25,9 @@ def test_thin_images_keep_visible_pixels(shape, target_size, dtype):
     )
 
 
-@pytest.mark.parametrize("shape", [(1, 1, 3), (50, 100, 3), (100, 50, 3)])
+@pytest.mark.parametrize(
+    "shape", [(1, 1, 3), (50, 100, 3), (100, 50, 3), (55, 55, 3), (55, 110, 3), (110, 55, 3)]
+)
 def test_regular_image_resize_preserves_centered_padding(shape):
     image = np.full(shape, 255, dtype=np.uint8)
 
