@@ -299,6 +299,14 @@ def __extract_faces_and_embeddings(
     return embeddings, facial_areas
 
 
+def _distance_array(values: Union[NDArray[Any], List[float]]) -> NDArray[Any]:
+    """Promote integer embeddings before subtraction or dot products can wrap."""
+    array = np.asarray(values)
+    if np.issubdtype(array.dtype, np.integer):
+        return array.astype(np.float64)
+    return array
+
+
 def find_cosine_distance(
     source_representation: Union[NDArray[Any], List[float]],
     test_representation: Union[NDArray[Any], List[float]],
@@ -313,8 +321,8 @@ def find_cosine_distance(
         It returns a np.float64 for single embeddings and np.ndarray for batch embeddings.
     """
     # Convert inputs to numpy arrays if necessary
-    source_representation = np.asarray(source_representation)
-    test_representation = np.asarray(test_representation)
+    source_representation = _distance_array(source_representation)
+    test_representation = _distance_array(test_representation)
 
     if source_representation.ndim == 1 and test_representation.ndim == 1:
         # single embedding
@@ -355,8 +363,8 @@ def find_angular_distance(
 
     # calculate cosine similarity first
     # then convert to angular distance
-    source_representation = np.asarray(source_representation)
-    test_representation = np.asarray(test_representation)
+    source_representation = _distance_array(source_representation)
+    test_representation = _distance_array(test_representation)
 
     if source_representation.ndim == 1 and test_representation.ndim == 1:
         # single embedding
@@ -396,8 +404,8 @@ def find_euclidean_distance(
             Returns a np.float64 for single embeddings and np.ndarray for batch embeddings.
     """
     # Convert inputs to numpy arrays if necessary
-    source_representation = np.asarray(source_representation)
-    test_representation = np.asarray(test_representation)
+    source_representation = _distance_array(source_representation)
+    test_representation = _distance_array(test_representation)
 
     if (
         source_representation.ndim in (1, 2)
