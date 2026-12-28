@@ -13,12 +13,14 @@ from numpy.typing import NDArray
 import cv2
 
 # project dependencies
+from deepface.commons.logger import Logger
 from deepface.modules.exceptions import ImgNotFound, DataTypeError
 
 # werkzeug comes with the api extra only, and it is required here for type hints only
 if TYPE_CHECKING:
     from werkzeug.datastructures import FileStorage
 
+logger = Logger()
 
 IMAGE_EXTS = {".jpg", ".jpeg", ".png"}
 IMAGE_FORMATS = {"jpeg", "png"}
@@ -56,6 +58,9 @@ def list_images(path: str) -> List[str]:
         for file in f:
             if os.path.splitext(file)[1].lower() in IMAGE_EXTS:
                 exact_path = os.path.join(r, file)
+                if not os.path.exists(exact_path):  # broken symlink
+                    logger.warn(f"Skipping {exact_path} because its target does not exist")
+                    continue
                 with open(exact_path, "rb") as img_file:  # lazy: reads only the header
                     if detect_image_format(img_file.read(8)) in IMAGE_FORMATS:
                         images.append(exact_path)
@@ -74,6 +79,9 @@ def yield_images(path: str) -> Generator[str, None, None]:
         for file in f:
             if os.path.splitext(file)[1].lower() in IMAGE_EXTS:
                 exact_path = os.path.join(r, file)
+                if not os.path.exists(exact_path):  # broken symlink
+                    logger.warn(f"Skipping {exact_path} because its target does not exist")
+                    continue
                 with open(exact_path, "rb") as img_file:  # lazy: reads only the header
                     if detect_image_format(img_file.read(8)) in IMAGE_FORMATS:
                         yield exact_path
