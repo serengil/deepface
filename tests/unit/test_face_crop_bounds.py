@@ -434,3 +434,76 @@ def test_default_alignment_skips_boxes_entirely_in_the_padding(monkeypatch, box)
     )
 
     assert faces == []
+
+
+@pytest.mark.parametrize("angle", [46, 90, -90, 134, -134, 270])
+def test_projected_box_of_a_sideways_face_becomes_upright(angle):
+    x1, y1, x2, y2 = detection.project_facial_area(
+        facial_area=(70, 80, 130, 120), angle=angle, size=(200, 200)
+    )
+    assert (x2 - x1, y2 - y1) == (40, 60)
+    # the box was centered, so it stays centered
+    assert ((x1 + x2) / 2, (y1 + y2) / 2) == (100, 100)
+
+
+@pytest.mark.parametrize(
+    "facial_area,angle",
+    [
+        # slightly tilted or upside down faces
+        ((80, 70, 120, 130), 0),
+        ((80, 70, 120, 130), 20),
+        ((80, 70, 120, 130), -44),
+        ((80, 70, 120, 130), 136),
+        ((80, 70, 120, 130), 180),
+        ((70, 80, 130, 120), 44),
+        # already taller than wide, so the eyes do not agree with the box
+        ((80, 70, 120, 130), 90),
+        ((80, 70, 120, 130), -60),
+    ],
+)
+def test_projected_box_keeps_its_size_otherwise(facial_area, angle):
+    projected = detection.project_facial_area(facial_area=facial_area, angle=angle, size=(200, 200))
+    assert projected == facial_area
+
+
+@pytest.mark.parametrize("quarter_turns", [1, 2, 3])
+def test_alignment_of_a_turned_face_matches_the_upright_crop(quarter_turns):
+    # a face-like gradient, 40 wide and 60 tall, placed off center on a black image
+    img = np.zeros((200, 240, 3), dtype=np.uint8)
+    face_y, face_x = np.mgrid[:60, :40]
+    img[50:110, 90:130] = np.stack([40 + 3 * face_y, 40 + 5 * face_x, 60 + 2 * face_y], axis=-1)
+
+    def turn(x, y):
+        # follow a point through np.rot90, which turns counterclockwise
+        width, height = img.shape[1], img.shape[0]
+        for _ in range(quarter_turns):
+            x, y = y, width - x
+            width, height = height, width
+        return x, y
+
+    corners = np.array([turn(90, 50), turn(130, 110)])
+    x1, y1 = corners.min(axis=0).tolist()
+    x2, y2 = corners.max(axis=0).tolist()
+
+    face = detection.extract_face(
+        facial_area=FacialAreaRegion(
+            x=x1,
+            y=y1,
+            w=x2 - x1,
+            h=y2 - y1,
+            left_eye=turn(120, 70),
+            right_eye=turn(100, 70),
+            confidence=0.95,
+        ),
+        img=np.ascontiguousarray(np.rot90(img, quarter_turns)),
+        align=True,
+        expand_percentage=0,
+        width_border=0,
+        height_border=0,
+        detector_backend="retinaface",
+    )
+
+    assert face.img.shape == (60, 40, 3)
+    # rotating around a pixel corner may shift the crop by a pixel, so skip its edge
+    difference = np.abs(face.img.astype(int) - img[50:110, 90:130].astype(int))
+    assert difference[2:-2, 2:-2].max() <= 10

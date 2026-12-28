@@ -607,11 +607,19 @@ def project_facial_area(
     x_new = x_new + weight / 2
     y_new = y_new + height / 2
 
+    # A face lying on its side has a box wider than tall. Rotating the image by about a quarter
+    # turn makes the face upright, so the sides of its box must swap as well. A box that is
+    # already taller than wide is kept: the eye points of a profile face can be misleading.
+    face_w = facial_area[2] - facial_area[0]
+    face_h = facial_area[3] - facial_area[1]
+    if face_w > face_h and abs(np.sin(angle)) > abs(np.cos(angle)):
+        face_w, face_h = face_h, face_w
+
     # Calculate projected coordinates after alignment
-    x1 = x_new - (facial_area[2] - facial_area[0]) / 2
-    y1 = y_new - (facial_area[3] - facial_area[1]) / 2
-    x2 = x_new + (facial_area[2] - facial_area[0]) / 2
-    y2 = y_new + (facial_area[3] - facial_area[1]) / 2
+    x1 = x_new - face_w / 2
+    y1 = y_new - face_h / 2
+    x2 = x_new + face_w / 2
+    y2 = y_new + face_h / 2
 
     # validate projected coordinates are in image's boundaries
     x1 = max(int(x1), 0)
