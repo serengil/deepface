@@ -52,7 +52,10 @@ def gallery(tmp_path, monkeypatch):
 
 def blank_distance(results, return_type):
     rows = results[0] if return_type == "dict" else results[0].to_dict("records")
-    return next(row["distance"] for row in rows if Path(row["identity"]).name == "blank.png")
+    # an image without a detected face is left out of the results
+    return next(
+        (row["distance"] for row in rows if Path(row["identity"]).name == "blank.png"), math.inf
+    )
 
 
 @pytest.mark.parametrize("first_enforced", [False, True])
