@@ -60,7 +60,8 @@ class OpenCvClient(Detector):
         try:
             # faces = detector["face_detector"].detectMultiScale(img, 1.3, 5)
 
-            # note that, by design, opencv's haarcascade scores are >0 but not capped at 1
+            # haarcascade scores are certainties, higher is better. They have no fixed range,
+            # clear faces score around 9 and can go above 10, weak candidates can be below 0.
             # CascadeClassifier keeps mutable image buffers between native calls.
             with self._inference_lock:
                 faces, _, scores = self.model["face_detector"].detectMultiScale3(
@@ -88,7 +89,7 @@ class OpenCvClient(Detector):
                     h=h,
                     left_eye=left_eye,
                     right_eye=right_eye,
-                    confidence=(100 - confidence) / 100,
+                    confidence=min(max(0.0, float(confidence) / 10), 1.0),
                 )
                 resp.append(facial_area)
 
