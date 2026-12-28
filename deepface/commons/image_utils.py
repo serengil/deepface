@@ -150,6 +150,8 @@ def load_image(
             return load_image_from_io_object(img_file), img
 
     img_obj_bgr = cv2.imread(img)
+    if img_obj_bgr is None:
+        raise ValueError(f"Failed to decode image {img}")
     # img_obj_rgb = cv2.cvtColor(img_obj_bgr, cv2.COLOR_BGR2RGB)
     return cast(NDArray[Any], img_obj_bgr), img
 
@@ -237,4 +239,6 @@ def load_image_from_web(url: str) -> NDArray[Any]:
         response.raise_for_status()
         image_array = np.asarray(bytearray(response.raw.read()), dtype=np.uint8)
         img = cv2.imdecode(image_array, cv2.IMREAD_COLOR)
+        if img is None:
+            raise ValueError(f"Failed to decode image {url}")
     return cast(NDArray[Any], img)
