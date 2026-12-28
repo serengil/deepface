@@ -435,6 +435,9 @@ def find(
         result_df = result_df.drop(columns=["embedding"])
         # pylint: disable=unsubscriptable-object
 
+        # images without a face have no embedding, so they cannot be similar to the source face
+        result_df = result_df[df["embedding"].notna()]
+
         if similarity_search is False:
             result_df = result_df[result_df["distance"] <= result_df["threshold"]]
 
@@ -732,7 +735,8 @@ def __find_as_dicts(
             }
         )
 
-        mask = target_distances <= target_threshold
+        # images without a face have no embedding, so they cannot be similar to the source face
+        mask = valid_mask & (target_distances <= target_threshold)
 
         filtered_data = {key: value[mask] for key, value in result_data.items()}
 
