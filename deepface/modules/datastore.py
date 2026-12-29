@@ -38,6 +38,25 @@ logger = Logger()
 # facial attributes predicted and stored while registering to graph databases
 FACIAL_ATTRIBUTES = ["age", "gender", "emotion", "race"]
 
+# columns of a pandas search result, used when no match fills a row
+SEARCH_RESULT_COLUMNS = [
+    "id",
+    "img_name",
+    "model_name",
+    "detector_backend",
+    "aligned",
+    "l2_normalized",
+    "search_method",
+    "target_x",
+    "target_y",
+    "target_w",
+    "target_h",
+    "threshold",
+    "distance_metric",
+    "distance",
+    "confidence",
+]
+
 # links verified identities in the background, so that search does not wait for it.
 # single worker serializes writes to avoid lock contention on the same relationships.
 _LINK_EXECUTOR = ThreadPoolExecutor(max_workers=1, thread_name_prefix="deepface-link")
@@ -462,6 +481,7 @@ def __search(
                 verified = bool(distance <= threshold)
                 instance = {
                     "id": int(index),
+                    "img_name": None,
                     "model_name": model_name,
                     "detector_backend": detector_backend,
                     "aligned": align,
@@ -656,7 +676,7 @@ def __search(
     import pandas as pd
 
     return [
-        pd.DataFrame(instances, columns=None if instances else columns)
+        pd.DataFrame(instances, columns=None if instances else columns or SEARCH_RESULT_COLUMNS)
         for instances in search_results
     ]
 
