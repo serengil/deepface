@@ -309,6 +309,13 @@ def detect_faces(
         - confidence (float): The confidence score associated with the detected face.
     """
     height, width, _ = img.shape
+
+    # OpenCV's detector only accepts uint8, and aligning other dtypes gives values above 255.
+    # Clip first, because the cast alone would wrap them around and turn bright pixels dark.
+    # Images in [0, 1] are left as they are.
+    if img.dtype != np.uint8 and img.max() > 1:
+        img = np.clip(img, 0, 255).astype(np.uint8)
+
     face_detector: Detector = modeling.build_model(
         task="face_detector", model_name=detector_backend
     )
