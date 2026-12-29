@@ -464,7 +464,8 @@ def find_distance(
             The callable receives the two inputs as NumPy arrays and is invoked once.
             For two 1D embeddings, return a scalar distance. For batches of shape (N, D)
             and (M, D), return a matrix of shape (M, N): rows index beta embeddings,
-            and columns index alpha embeddings. The callback's result is returned unchanged.
+            and columns index alpha embeddings. The callback's result is returned unchanged,
+            except that a size-one array is converted to a float scalar for two 1D embeddings.
 
     Returns:
         np.float64 or np.ndarray: The calculated distance(s).
@@ -475,7 +476,17 @@ def find_distance(
     beta_embedding = np.asarray(beta_embedding)
 
     if not isinstance(distance_metric, str):
-        return distance_metric(alpha_embedding, beta_embedding) # type: ignore[no-any-return]
+        custom_distance = distance_metric(alpha_embedding, beta_embedding)
+        if (
+            alpha_embedding.ndim == 1
+            and beta_embedding.ndim == 1
+            and isinstance(custom_distance, np.ndarray)
+            and custom_distance.size == 1
+        ):
+            # a callable serving both single embeddings and batches may return a 1x1 matrix
+            # for two 1D embeddings; numpy no longer converts size-one arrays to scalars
+            return cast(np.float64, custom_distance.item())
+        return custom_distance  # type: ignore[no-any-return]
 
     # Ensure that both embeddings are either 1D or 2D
     if alpha_embedding.ndim != beta_embedding.ndim or alpha_embedding.ndim not in (1, 2):
