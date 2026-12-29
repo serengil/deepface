@@ -629,6 +629,7 @@ def extract_faces(
     color_face: str = "rgb",
     normalize_face: bool = True,
     anti_spoofing: bool = False,
+    max_faces: Optional[int] = None,
 ) -> Union[List[Dict[str, Any]], List[List[Dict[str, Any]]]]:
     """
     Extract faces from a given image
@@ -660,6 +661,8 @@ def extract_faces(
 
         anti_spoofing (boolean): Flag to enable anti spoofing (default is False).
 
+        max_faces (int): Set a limit on the number of faces to be processed (default is None).
+
     Returns:
         results (List[Dict[str, Any]]): A list of dictionaries, where each dictionary contains:
 
@@ -690,6 +693,7 @@ def extract_faces(
         color_face=color_face,
         normalize_face=normalize_face,
         anti_spoofing=anti_spoofing,
+        max_faces=max_faces,
     )
 
 
