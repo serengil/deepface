@@ -1,4 +1,5 @@
 # built-in dependencies
+import pickle
 from typing import Union, Any, Tuple, List
 
 # 3rd party dependencies
@@ -6,7 +7,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 # project dependencies
-from deepface.commons import weight_utils
+from deepface.commons import package_utils, weight_utils
 from deepface.models.spoofing.FasNetUtils import crop
 from deepface.commons.logger import Logger
 
@@ -15,6 +16,36 @@ logger = Logger()
 # pylint: disable=line-too-long, too-few-public-methods, nested-min-max
 FIRST_WEIGHTS_URL = "https://github.com/minivision-ai/Silent-Face-Anti-Spoofing/raw/master/resources/anti_spoof_models/2.7_80x80_MiniFASNetV2.pth"
 SECOND_WEIGHTS_URL = "https://github.com/minivision-ai/Silent-Face-Anti-Spoofing/raw/master/resources/anti_spoof_models/4_0_0_80x80_MiniFASNetV1SE.pth"
+
+FIRST_WEIGHTS_SHA256 = "a5eb02e1843f19b5386b953cc4c9f011c3f985d0ee2bb9819eea9a142099bec0"
+SECOND_WEIGHTS_SHA256 = "84ee1d37d96894d5e82de5a57df044ef80a58be2b218b5ed7cdfd875ec2f5990"
+
+
+def load_state_dict(weight_file: str, sha256: str, device: Any) -> Any:
+    """
+    Load a FasNet weight file. The files FasNet downloads are in the legacy torch format, which
+    torch 2.16 and later refuse to load in the safe weights_only mode. Such a file is loaded
+    without that mode only if its content is the expected one, because this can run code stored
+    in the file. Files that the safe mode can read, such as re-saved ones, are loaded with it.
+    Args:
+        weight_file (str): exact path of the weight file
+        sha256 (str): expected SHA-256 hash of the downloaded weight file
+        device (torch.device): device to load the weights to
+    Returns:
+        state_dict (dict): weights of the model
+    """
+    import torch
+
+    try:
+        return torch.load(weight_file, map_location=device, weights_only=True)
+    except pickle.UnpicklingError as err:
+        if package_utils.find_file_hash(weight_file) != sha256:
+            raise ValueError(
+                f"{weight_file} is not the expected weight file. This might have happened due to an"
+                " interruption during the download. Delete it and allow DeepFace to download it"
+                " again during the next run."
+            ) from err
+        return torch.load(weight_file, map_location=device, weights_only=False)
 
 
 class Fasnet:
@@ -58,7 +89,7 @@ class Fasnet:
         second_model = FasNetBackbone.MiniFASNetV1SE(conv6_kernel=(5, 5)).to(device)
 
         # load model weight for first model
-        state_dict = torch.load(first_model_weight_file, map_location=device)
+        state_dict = load_state_dict(first_model_weight_file, FIRST_WEIGHTS_SHA256, device)
         keys = iter(state_dict)
         first_layer_name = keys.__next__()
 
@@ -74,7 +105,7 @@ class Fasnet:
             first_model.load_state_dict(state_dict)
 
         # load model weight for second model
-        state_dict = torch.load(second_model_weight_file, map_location=device)
+        state_dict = load_state_dict(second_model_weight_file, SECOND_WEIGHTS_SHA256, device)
         keys = iter(state_dict)
         first_layer_name = keys.__next__()
 
