@@ -321,21 +321,27 @@ Face verification, facial attribute analysis, vector representation and register
 
 ```shell
 $ curl -X POST http://localhost:5005/represent \
+   -H "Content-Type: application/json" \
    -d '{"model_name":"Facenet", "img":"img1.jpg"}'
 
 $ curl -X POST http://localhost:5005/verify \
+   -H "Content-Type: application/json" \
    -d '{"img1":"img1.jpg", "img2":"img3.jpg"}'
 
 $ curl -X POST http://localhost:5005/analyze \
+   -H "Content-Type: application/json" \
    -d '{"img": "img2.jpg", "actions": ["age", "gender"]}'
 
 $ curl -X POST http://localhost:5005/register \
+   -H "Content-Type: application/json" \
    -d '{"model_name":"Facenet", "img":"img18.jpg"}'
 
 $ curl -X POST http://localhost:5005/search \
+   -H "Content-Type: application/json" \
    -d '{"img":"img1.jpg", "model_name":"Facenet"}'
 
 $ curl -X POST http://localhost:5005/identify \
+   -H "Content-Type: application/json" \
    -d '{"img":"img1.jpg", "identity_id":"17", "model_name":"Facenet"}'
 ```
 
