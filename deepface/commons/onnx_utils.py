@@ -1,5 +1,6 @@
 # built-in dependencies
 import os
+from threading import Lock
 from typing import Any, Callable, Dict, List, Optional, Tuple, Union, cast
 
 # 3rd party dependencies
@@ -93,6 +94,7 @@ def build_session(
 
 # onnxruntime.preload_dlls is called at most once per process
 _cuda_libraries_preloaded = False
+_cuda_preload_lock = Lock()
 
 
 def preload_cuda_libraries(ort: Any) -> None:
@@ -105,20 +107,23 @@ def preload_cuda_libraries(ort: Any) -> None:
         ort (module): onnxruntime
     """
     global _cuda_libraries_preloaded  # pylint: disable=global-statement
-    if _cuda_libraries_preloaded:
-        return
-    _cuda_libraries_preloaded = True
+    # A second GPU session must wait for the first preload attempt to finish,
+    # not merely for another thread to mark it as started.
+    with _cuda_preload_lock:
+        if _cuda_libraries_preloaded:
+            return
+        _cuda_libraries_preloaded = True
 
-    # onnxruntime offers preload_dlls since 1.21
-    preload_dlls = getattr(ort, "preload_dlls", None)
-    if preload_dlls is None:
-        return
+        # onnxruntime offers preload_dlls since 1.21
+        preload_dlls = getattr(ort, "preload_dlls", None)
+        if preload_dlls is None:
+            return
 
-    try:
-        preload_dlls()
-    except Exception as err:  # pylint: disable=broad-except
-        # the libraries may still be found on the system path, so do not fail here
-        logger.debug(f"onnxruntime.preload_dlls failed: {err}")
+        try:
+            preload_dlls()
+        except Exception as err:  # pylint: disable=broad-except
+            # the libraries may still be found on the system path, so do not fail here
+            logger.debug(f"onnxruntime.preload_dlls failed: {err}")
 
 
 def resolve_providers(available: List[str]) -> List[str]:
