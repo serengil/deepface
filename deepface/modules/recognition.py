@@ -634,6 +634,8 @@ def __find_as_dicts(
             A list where each element corresponds to a source face and
             contains a list of dictionaries with matching faces.
     """
+    if not source_objs:
+        return []
 
     # build_model caches models as singletons, so this returns the already built instance
     # (represent calls build_model for the same model) without any extra cost
