@@ -19,6 +19,8 @@ logger = Logger()
 
 # set this environment variable to run onnx graphs on other execution providers, in the
 # order of precedence, e.g. DEEPFACE_ONNX_PROVIDERS=coreml or DEEPFACE_ONNX_PROVIDERS=tensorrt,cuda
+# providers the application registers with onnxruntime.register_execution_provider_library before
+# the first model is built, such as the ones Windows ML installs, can be listed as well
 PROVIDERS_ENV_VAR = "DEEPFACE_ONNX_PROVIDERS"
 
 # runs on cpu unless onnxruntime-gpu is installed
@@ -32,6 +34,12 @@ PROVIDERS = {
     "directml": "DmlExecutionProvider",
     "openvino": "OpenVINOExecutionProvider",
     "rocm": "ROCMExecutionProvider",
+    "qnn": "QNNExecutionProvider",
+    "webgpu": "WebGpuExecutionProvider",
+    "amdgpu": "AMDGPUExecutionProvider",
+    "migraphx": "MIGraphXExecutionProvider",
+    "vitisai": "VitisAIExecutionProvider",
+    "nvtensorrtrtx": "NvTensorRTRTXExecutionProvider",
 }
 
 
@@ -62,7 +70,10 @@ def build_session(
         file_name=file_name, source_url=source_url
     )
 
-    providers = resolve_providers(ort.get_available_providers())
+    registered = find_registered_devices(ort)
+    providers = resolve_providers(
+        list(dict.fromkeys([*ort.get_available_providers(), *registered]))
+    )
 
     if PROVIDERS["cuda"] in providers or PROVIDERS["tensorrt"] in providers:
         preload_cuda_libraries(ort)
@@ -80,6 +91,10 @@ def build_session(
         if dynamic_shapes:
             with open(weight_file, "rb") as f:
                 model = strip_io_shapes(f.read())
+        if any(provider in registered for provider in providers):
+            add_providers(session_options, providers, registered)
+            # providers given to the session would override the ones in its options
+            return ort.InferenceSession(model, sess_options=session_options)
         return ort.InferenceSession(model, sess_options=session_options, providers=providers)
     except Exception as err:
         raise ValueError(
@@ -121,6 +136,52 @@ def preload_cuda_libraries(ort: Any) -> None:
         logger.debug(f"onnxruntime.preload_dlls failed: {err}")
 
 
+def find_registered_devices(ort: Any) -> Dict[str, Any]:
+    """
+    Find the execution providers the application registered with
+    onnxruntime.register_execution_provider_library, if DEEPFACE_ONNX_PROVIDERS is set
+    Args:
+        ort (module): onnxruntime
+    Returns:
+        devices (dict): provider names to the first device (onnxruntime.OrtEpDevice) of each,
+            onnxruntime lists npus first, then gpus and cpus
+    """
+    # onnxruntime offers get_ep_devices since 1.23
+    get_ep_devices = getattr(ort, "get_ep_devices", None)
+    if get_ep_devices is None or not os.environ.get(PROVIDERS_ENV_VAR):
+        return {}
+
+    available = ort.get_available_providers()
+    devices: Dict[str, Any] = {}
+    for device in get_ep_devices():
+        # some built-in providers are listed here too, but only registered ones have a library
+        # path. onnxruntime 1.23 has no such path, it leaves registered ones out of available.
+        if "library_path" in device.ep_metadata or device.ep_name not in available:
+            devices.setdefault(device.ep_name, device)
+    return devices
+
+
+def add_providers(session_options: Any, providers: List[str], registered: Dict[str, Any]) -> None:
+    """
+    Add execution providers to the session options in the given order. Registered providers must
+    be added with their devices, because onnxruntime silently runs on cpu when some of them
+    (e.g. OpenVINO and QNN) are given to the session by name.
+    Args:
+        session_options (onnxruntime.SessionOptions)
+        providers (list): providers found with resolve_providers
+        registered (dict): devices found with find_registered_devices
+    """
+    for provider in providers:
+        if provider in registered:
+            session_options.add_provider_for_devices([registered[provider]], {})
+            continue
+        try:
+            session_options.add_provider(provider, {})
+        except Exception as err:  # pylint: disable=broad-except
+            # the other providers in the list can still run the graph
+            logger.warn(f"Skipping {provider} set in {PROVIDERS_ENV_VAR}: {err}")
+
+
 def resolve_providers(available: List[str]) -> List[str]:
     """
     Find the execution providers DEEPFACE_ONNX_PROVIDERS lists, skipping the ones
@@ -151,7 +212,8 @@ def resolve_providers(available: List[str]) -> List[str]:
         logger.warn(
             f"None of {accelerators} set in {PROVIDERS_ENV_VAR} is offered by the installed "
             f"onnxruntime, which offers {available}. Falling back to cpu. You may need to "
-            "install the matching package, e.g. onnxruntime-gpu for cuda."
+            "install the matching package, e.g. onnxruntime-gpu for cuda, or to register the "
+            "provider before building a model."
         )
 
     # cpu is the last resort for the operations other providers do not support
