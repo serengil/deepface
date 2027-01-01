@@ -173,6 +173,8 @@ def load_image_from_io_object(obj: IO[bytes]) -> NDArray[Any]:
         seekable = True
     try:
         nparr = np.frombuffer(obj.read(), np.uint8)
+        if nparr.size == 0:
+            raise ValueError("Failed to decode image")
         img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
         if img is None:
             raise ValueError("Failed to decode image")

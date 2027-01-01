@@ -1,3 +1,4 @@
+import io
 from pathlib import Path
 
 import cv2
@@ -42,3 +43,17 @@ def test_unicode_path_loads_when_opencv_filename_reader_raises(tmp_path, monkeyp
 
     np.testing.assert_array_equal(image, pixels)
     assert name == str(path)
+
+
+@pytest.mark.parametrize("path_type", [str, Path])
+def test_empty_unicode_path_raises_decode_error(tmp_path, path_type):
+    path = tmp_path / "顔.png"
+    path.touch()
+
+    with pytest.raises(ValueError, match="Failed to decode image"):
+        load_image(path_type(path))
+
+
+def test_empty_stream_raises_decode_error():
+    with pytest.raises(ValueError, match="Failed to decode image"):
+        load_image(io.BytesIO())
