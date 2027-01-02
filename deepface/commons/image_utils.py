@@ -173,7 +173,7 @@ def load_image_from_io_object(obj: IO[bytes]) -> NDArray[Any]:
         seekable = True
     try:
         nparr = np.frombuffer(obj.read(), np.uint8)
-        img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+        img = cv2.imdecode(nparr, cv2.IMREAD_COLOR) if nparr.size else None
         if img is None:
             raise ValueError("Failed to decode image")
         return img
@@ -221,7 +221,7 @@ def load_image_from_file_storage(file: "FileStorage") -> NDArray[Any]:
         img (np.ndarray): The decoded image as a numpy array (OpenCV format).
     """
     file_bytes = np.frombuffer(file.read(), np.uint8)
-    image = cv2.imdecode(file_bytes, cv2.IMREAD_COLOR)
+    image = cv2.imdecode(file_bytes, cv2.IMREAD_COLOR) if file_bytes.size else None
     if image is None:
         raise ValueError("Failed to decode image")
     return image
@@ -238,7 +238,7 @@ def load_image_from_web(url: str) -> NDArray[Any]:
     with requests.get(url, stream=True, timeout=60) as response:
         response.raise_for_status()
         image_array = np.asarray(bytearray(response.raw.read()), dtype=np.uint8)
-        img = cv2.imdecode(image_array, cv2.IMREAD_COLOR)
+        img = cv2.imdecode(image_array, cv2.IMREAD_COLOR) if image_array.size else None
         if img is None:
             raise ValueError(f"Failed to decode image {url}")
     return cast(NDArray[Any], img)
