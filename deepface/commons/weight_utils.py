@@ -86,8 +86,8 @@ def download_weights_if_necessary(
             zip_ref.extractall(os.path.join(home, ".deepface/weights"))
             logger.info(f"{target_file}.zip unzipped")
     elif compress_type == "bz2":
-        bz2file = bz2.BZ2File(f"{target_file}.bz2")
-        data = bz2file.read()
+        with bz2.BZ2File(f"{target_file}.bz2") as bz2file:
+            data = bz2file.read()
         with open(target_file, "wb") as f:
             f.write(data)
         logger.info(f"{target_file}.bz2 unzipped")
